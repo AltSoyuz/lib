@@ -421,3 +421,119 @@ func TestOnSignInAndAlsoRunInTheSignInTransaction(t *testing.T) {
 		t.Fatalf("OnSignIn calls:\n%v\nwant\n%v", calls, want)
 	}
 }
+
+// spendWrongCodes stores closed codes of purpose for email carrying wrong tries, created at the given age.
+func (a *codeApp) spendWrongCodes(email, purpose string, wrong int, age time.Duration) {
+	a.t.Helper()
+	at := time.Now().UTC().Add(-age)
+	for wrong > 0 {
+		n := min(wrong, maxCodeAttempts)
+		if _, err := a.db.Exec(`INSERT INTO magic_links (id, email, token_hash, purpose, created_at, expires_at, consumed_at, attempts) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+			newID(), email, []byte("x"), purpose, at.Format(time.RFC3339), at.Add(CodeTTL).Format(time.RFC3339), at.Format(time.RFC3339), n); err != nil {
+			a.t.Fatal(err)
+		}
+		wrong -= n
+	}
+}
+
+func TestAnAddressGetsAHundredWrongCodesADayWhateverTheCode(t *testing.T) {
+	a := newCodeApp(t, false)
+	email := "target@example.org"
+	a.spendWrongCodes(email, purposeLoginCode, 60, time.Hour)
+	a.spendWrongCodes(email, "password_reset_code", 39, time.Hour)
+	a.spendWrongCodes(email, purposeLoginCode, 50, 25*time.Hour)
+
+	// 99 wrong codes in the day: the 100th is still a try, and it locks the address.
+	a.openCode(email, "111111", time.Minute)
+	status(t, a.verify(email, "222222"), http.StatusBadRequest, "invalid_or_expired_code")
+	status(t, a.verify(email, "111111"), http.StatusTooManyRequests, "codes_locked")
+	status(t, a.post("/api/v1/sign-in/code", map[string]string{"email": email}, ""), http.StatusTooManyRequests, "codes_locked")
+	if got := a.mail.count(email); got != 0 {
+		t.Fatalf("codes sent to a locked address: %d", got)
+	}
+	if _, err := a.bo.IssueCode(context.Background(), email, "email_verify"); !errors.Is(err, ErrCodesLocked) {
+		t.Fatalf("IssueCode on a locked address: %v", err)
+	}
+
+	// Another address is untouched, and the lock lifts as the wrong codes age past a day.
+	status(t, a.verify("other@example.org", a.requestCode("other@example.org")), http.StatusNoContent, "")
+	if _, err := a.db.Exec(`UPDATE magic_links SET created_at = ? WHERE email = ?`, time.Now().UTC().Add(-25*time.Hour).Format(time.RFC3339), email); err != nil {
+		t.Fatal(err)
+	}
+	status(t, a.verify(email, a.requestCode(email)), http.StatusNoContent, "")
+}
+
+func TestAnAppCodeProvesItsPurposeOnly(t *testing.T) {
+	a := newCodeApp(t, false)
+	ctx := context.Background()
+	email := "own@example.org"
+	if _, err := a.bo.IssueCode(ctx, email, purposeLoginCode); err == nil {
+		t.Fatal("IssueCode made a sign-in code")
+	}
+	code, err := a.bo.IssueCode(ctx, email, "email_verify")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !isCodeShaped(code) {
+		t.Fatalf("code %q", code)
+	}
+	// Not a sign-in code, and not a code of another purpose.
+	status(t, a.verify(email, code), http.StatusBadRequest, "invalid_or_expired_code")
+	if _, err := a.bo.CheckCode(ctx, email, "password_reset_code", code); !errors.Is(err, ErrInvalidCode) {
+		t.Fatalf("a code of another purpose: %v", err)
+	}
+	if _, err := a.bo.CheckCode(ctx, email, "email_verify", "12a456"); !errors.Is(err, ErrInvalidCode) {
+		t.Fatalf("a malformed code: %v", err)
+	}
+	n, _ := strconv.Atoi(code)
+	wrong := fmt.Sprintf("%06d", (n+1)%1_000_000)
+	if _, err := a.bo.CheckCode(ctx, email, "email_verify", wrong); !errors.Is(err, ErrInvalidCode) {
+		t.Fatalf("a wrong code: %v", err)
+	}
+	if attempts, open := a.lastCode(email); attempts != 1 || !open {
+		t.Fatalf("after a wrong code: attempts %d, open %v", attempts, open)
+	}
+
+	id, err := a.bo.CheckCode(ctx, email, "email_verify", code)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The app's rollback leaves the code open; its commit closes it once.
+	_ = a.bo.inTx(ctx, func(tx *sql.Tx) error {
+		if closed, err := CloseCode(ctx, tx, id); err != nil || !closed {
+			t.Fatalf("CloseCode: %v %v", closed, err)
+		}
+		return errors.New("rolled back")
+	})
+	for i, want := range []bool{true, false} {
+		if err := a.bo.inTx(ctx, func(tx *sql.Tx) error {
+			closed, err := CloseCode(ctx, tx, id)
+			if closed != want {
+				t.Fatalf("CloseCode %d: %v, want %v", i, closed, want)
+			}
+			return err
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := a.bo.CheckCode(ctx, email, "email_verify", code); !errors.Is(err, ErrInvalidCode) {
+		t.Fatalf("a used code: %v", err)
+	}
+}
+
+func TestAppCodesShareTheSignInCodesLimitPerAddress(t *testing.T) {
+	a := newCodeApp(t, false)
+	email := "busy@example.org"
+	for range 3 {
+		a.requestCode(email)
+	}
+	for range 2 {
+		if _, err := a.bo.IssueCode(context.Background(), email, "email_verify"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := a.bo.IssueCode(context.Background(), email, "password_reset_code"); !errors.Is(err, ErrTooManyCodes) {
+		t.Fatalf("the 6th code in 15 minutes: %v", err)
+	}
+	status(t, a.post("/api/v1/sign-in/code", map[string]string{"email": email}, ""), http.StatusTooManyRequests, "too_many_codes")
+}

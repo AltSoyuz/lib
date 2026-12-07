@@ -43,6 +43,7 @@ export const text = {
 	invalidEmail: 'Enter a valid email address.',
 	wrongCode: 'This code is wrong or has expired. Check the latest email.',
 	tooManyAttempts: 'Too many wrong codes. Request a new code.',
+	codesLocked: 'Too many wrong codes for this address today. Try again tomorrow, or sign in another way.',
 	restrained: 'This account cannot sign in. Ask an organizer.'
 };
 

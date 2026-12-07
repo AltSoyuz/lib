@@ -15,6 +15,7 @@ import (
 	"regexp"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"golang.org/x/crypto/bcrypt"
 	"golang.org/x/net/idna"
@@ -85,14 +86,21 @@ func NormalizeEmail(e string) (string, error) {
 	return e, nil
 }
 
+// MinLength is the fewest characters (code points) of a password: NIST SP 800-63B-4 3.1.1.2 asks 15 when the
+// password is the account's only factor. MaxBytes is bcrypt's limit, past which a password is refused, never truncated.
+const (
+	MinLength = 15
+	MaxBytes  = 72
+)
+
 // CheckStrength rejects passwords that are too short, too long, or known to be
 // compromised per the HaveIBeenPwned breach database. Returns nil on the HIBP
 // network error path (failing open) — only a confirmed breach hit blocks.
 func CheckStrength(ctx context.Context, pw []byte) error {
-	if len(pw) < 12 {
+	if utf8.RuneCount(pw) < MinLength {
 		return errors.New("password too short")
 	}
-	if len(pw) > 72 {
+	if len(pw) > MaxBytes {
 		return errors.New("password too long")
 	}
 	ctx2, cancel := context.WithTimeout(ctx, 2*time.Second)

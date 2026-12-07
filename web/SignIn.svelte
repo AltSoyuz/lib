@@ -77,6 +77,7 @@
 		if (message.startsWith('invalid_email')) return text.invalidEmail;
 		if (message === 'invalid_or_expired_code') return text.wrongCode;
 		if (message === 'too_many_attempts') return text.tooManyAttempts;
+		if (message === 'codes_locked') return text.codesLocked;
 		if (message === 'user_restrained') return text.restrained;
 		return errorText(e);
 	}

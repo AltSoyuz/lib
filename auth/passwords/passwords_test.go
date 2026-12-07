@@ -69,10 +69,18 @@ func TestCheckStrengthLength(t *testing.T) {
 	if err := CheckStrength(ctx, []byte(strings.Repeat("a", 100))); err == nil {
 		t.Fatalf("expected too-long error")
 	}
+	// Counted in characters, not bytes: 14 accented letters are 28 bytes and still too short.
+	if err := CheckStrength(ctx, []byte(strings.Repeat("é", MinLength-1))); err == nil || err.Error() != "password too short" {
+		t.Fatalf("14 characters of 2 bytes: %v", err)
+	}
+	// Over bcrypt's 72 bytes the password is refused, never truncated, even under 72 characters.
+	if err := CheckStrength(ctx, []byte(strings.Repeat("é", 40))); err == nil || err.Error() != "password too long" {
+		t.Fatalf("40 characters of 2 bytes: %v", err)
+	}
 }
 
 func TestCheckStrengthHIBPHit(t *testing.T) {
-	pw := []byte("password123!")
+	pw := []byte("password123456!")
 	sum := sha1.Sum(pw)
 	full := strings.ToUpper(hex.EncodeToString(sum[:]))
 	suffix := full[5:]

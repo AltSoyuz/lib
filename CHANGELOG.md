@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `backoffice`: `IssueCode`, `CheckCode` and `CloseCode` give an app codes of its own (proving an address, resetting
+  a password) with the sign-in code's properties: 6 digits, HMAC under the process key, 15 minutes, one open code per
+  address and purpose, 5 tries, and the same limit of 5 codes per address in 15 minutes, shared with the sign-in
+  codes. `ErrInvalidCode`, `ErrTooManyAttempts`, `ErrTooManyCodes` and `ErrCodesLocked` are exported, their messages
+  the API's error strings.
+
+### Changed
+
+- `backoffice`: an address gets at most 100 wrong codes in 24 hours, every code and purpose counted (NIST SP
+  800-63B-4 3.2.2; a new code no longer starts the count over, 3.1.3.2). Past it, a code request and a verify answer
+  429 `codes_locked`, until the wrong codes age past a day; nothing else changes. It reads `magic_links`, so an app
+  must keep its code rows a day after they expire (Compass and Explore do). The kit's `SignIn` says it
+  (`text.codesLocked`). Log `sign_in_codes_locked` (warn) and `codes_locked` for an app's code; `sign_in_wrong_code`
+  gains `purpose`.
+- `auth/passwords`: `CheckStrength` asks 15 characters (`MinLength`, NIST SP 800-63B-4 3.1.1.2 for a password that is
+  the only factor), counted in code points; it asked 12 bytes. The limit of 72 bytes (`MaxBytes`, bcrypt's) stays.
+  Existing passwords keep working: only a password being set is checked. An app showing the minimum must show 15.
+
 ## [0.15.0]
 
 ### Changed
