@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.18.0]
+
 ### Fixed
 
 - `httpserver`: at the stop, `Serve` cancels the context of the requests still running after 8 of the 10 seconds it
