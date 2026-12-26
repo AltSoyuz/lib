@@ -1,6 +1,6 @@
 module github.com/AltSoyuz/lib
 
-go 1.26.1
+go 1.27.5
 
 require (
 	github.com/VictoriaMetrics/metrics v1.43.2

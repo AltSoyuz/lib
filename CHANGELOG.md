@@ -22,6 +22,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- `go.mod` asks for Go 1.27.5 (it was 1.26.1), whose standard library has the security fixes of 1.26.11 and 1.26.12, and
+  CI reads its version there. At the bump, `go get` raises the app's own `go` line to 1.27.5: the image that builds the
+  app must be `golang:1.27.5` or newer, since the official images do not download another toolchain by themselves
+  (`GOTOOLCHAIN=local`) and an older one refuses to build.
 - `backoffice`: the sign-in code routes allow one IP address 60 code requests and 240 verifies in 15 minutes, instead of
   5 and 20 a minute, so that a venue behind one address can sign in at once. Past it the answer is the same 429
   `rate_limit_exceeded`, but the wait is up to 15 minutes (`Retry-After: 900`) where it was one. The limits per email
