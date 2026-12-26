@@ -15,6 +15,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   invalid one (400 in most). At the bump, check that no route takes a bigger JSON body through `DecodeJSON`; uploads
   read as multipart or as a raw body are not concerned.
 
+### Fixed
+
+- `backoffice`: a database error while reading or extending a session no longer signs the person out. An API answer
+  changes: `Check`, `CheckAllowPending`, `RequireAdmin` and the routes behind them answer 500 and leave the cookie; they
+  answered 401 and cleared it. An unknown, expired or revoked session still gets 401 and its cookie cleared. The log
+  line is `http error` with status 500; `session_read_error` and `session_refresh_error` are gone. At the bump, check
+  that the app keeps what it holds offline on a 500 from `/api/v1/me`, and drops it on a 401 only.
+
 ## [0.16.0]
 
 ### Added

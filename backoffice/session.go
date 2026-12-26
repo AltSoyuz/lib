@@ -61,7 +61,7 @@ func (b *Backoffice) sessionByToken(ctx context.Context, token string, now time.
 
 // Check returns the session of an active account, or answers 401 (no valid session), 403 access_pending (an
 // account waiting for an admin, who keeps the cookie) or 403 read_only_impersonation (a write while viewing the
-// app as someone else) and returns false.
+// app as someone else) and returns false. A database error answers 500 and leaves the cookie: the session may be valid.
 func (b *Backoffice) Check(w http.ResponseWriter, r *http.Request) (Session, bool) {
 	sess, ok := b.CheckAllowPending(w, r)
 	if ok && sess.Pending() {
@@ -98,8 +98,8 @@ func (b *Backoffice) CheckAllowPending(w http.ResponseWriter, r *http.Request) (
 	now := time.Now().UTC()
 	sess, found, err := b.sessionByHash(r.Context(), sum, now)
 	if err != nil {
-		logger.Error("session_read_error", "err", err)
-		return unauthorized()
+		httpserver.WriteError(w, r, http.StatusInternalServerError, fmt.Errorf("internal: %w", err))
+		return Session{}, false
 	}
 	if !found {
 		return unauthorized()
@@ -126,8 +126,8 @@ func (b *Backoffice) CheckAllowPending(w http.ResponseWriter, r *http.Request) (
 
 	refreshed, err := b.maybeRefresh(w, r, sess, now)
 	if err != nil {
-		logger.Error("session_refresh_error", "session_id", sess.ID, "err", err)
-		return unauthorized()
+		httpserver.WriteError(w, r, http.StatusInternalServerError, fmt.Errorf("internal: cannot extend session %s: %w", sess.ID, err))
+		return Session{}, false
 	}
 	if refreshed != "" {
 		sess.ExpiresAt = refreshed

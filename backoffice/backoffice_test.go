@@ -358,6 +358,43 @@ func TestAuditLogAndStatsNameAccountsByEmail(t *testing.T) {
 	}
 }
 
+func TestADatabaseErrorDoesNotSignOut(t *testing.T) {
+	a := newApp(t, false)
+	c, _ := a.signIn("member@example.com")
+	exec := func(query string) {
+		t.Helper()
+		if _, err := a.db.Exec(query); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	// The session is read, then extended: it expires within the refresh threshold.
+	exec(`PRAGMA query_only = ON`)
+	if w := a.call("GET", "/check", nil, c); w.Code != http.StatusInternalServerError || len(w.Result().Cookies()) != 0 {
+		t.Fatalf("a failed extension: %d, cookies %v; want 500 and none", w.Code, w.Result().Cookies())
+	}
+	exec(`PRAGMA query_only = OFF`)
+	if w := a.call("GET", "/check", nil, c); w.Code != http.StatusOK {
+		t.Fatalf("the session after the failure: %d; want 200", w.Code)
+	}
+
+	// A session that is unknown or expired is still refused, its cookie cleared.
+	exec(`UPDATE sessions SET expires_at = '2020-01-01T00:00:00Z'`)
+	for name, cookie := range map[string]*http.Cookie{"expired": c, "unknown": {Name: "sid", Value: strings.Repeat("A", 43)}} {
+		w := a.call("GET", "/check", nil, cookie)
+		if cookies := w.Result().Cookies(); w.Code != http.StatusUnauthorized || len(cookies) == 0 || cookies[0].Name != "sid" || cookies[0].Value != "" {
+			t.Fatalf("%s session: %d, cookies %v; want 401 and sid cleared", name, w.Code, cookies)
+		}
+	}
+
+	if err := a.db.Close(); err != nil {
+		t.Fatal(err)
+	}
+	if w := a.call("GET", "/check", nil, c); w.Code != http.StatusInternalServerError || len(w.Result().Cookies()) != 0 {
+		t.Fatalf("a closed database: %d, cookies %v; want 500 and none", w.Code, w.Result().Cookies())
+	}
+}
+
 func TestEndSessionRevokesAndAuditsTheSignOut(t *testing.T) {
 	a := newApp(t, false)
 	c, _ := a.signIn("member@example.com")
