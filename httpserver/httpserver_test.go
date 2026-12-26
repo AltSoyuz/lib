@@ -227,6 +227,36 @@ func TestDecodeJSON(t *testing.T) {
 			t.Fatalf("expected io.ErrUnexpectedEOF, got %v", err)
 		}
 	})
+
+	t.Run("a body over the limit is refused, the route's smaller limit first", func(t *testing.T) {
+		type payload struct {
+			Name string `json:"name"`
+		}
+		name := strings.Repeat("a", 8<<20)
+		limitOf := func(r *http.Request) int64 {
+			_, err := DecodeJSON[payload](r)
+			var tooLarge *http.MaxBytesError
+			if !errors.As(err, &tooLarge) {
+				t.Fatalf("expected *http.MaxBytesError, got %v", err)
+			}
+			return tooLarge.Limit
+		}
+
+		if got := limitOf(httptest.NewRequest(http.MethodPost, "/", strings.NewReader(`{"name":"`+name+`"}`))); got != 8<<20 {
+			t.Fatalf("limit = %d; want 8 MB", got)
+		}
+		req := httptest.NewRequest(http.MethodPost, "/", strings.NewReader(`{"name":"`+name[:2048]+`"}`))
+		req.Body = http.MaxBytesReader(httptest.NewRecorder(), req.Body, 1024)
+		if got := limitOf(req); got != 1024 {
+			t.Fatalf("limit = %d; want the route's 1024", got)
+		}
+
+		// The biggest legitimate write of the apps, 4 MB, still passes.
+		v, err := DecodeJSON[payload](httptest.NewRequest(http.MethodPost, "/", strings.NewReader(`{"name":"`+name[:4<<20]+`"}`)))
+		if err != nil || len(v.Name) != 4<<20 {
+			t.Fatalf("4 MB body: %d bytes, %v", len(v.Name), err)
+		}
+	})
 }
 
 func TestServeGracefulShutdown(t *testing.T) {

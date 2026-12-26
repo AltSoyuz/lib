@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security
+
+- `httpserver`: `DecodeJSON` refuses a body over 8 MB with an `*http.MaxBytesError`; it read any size into memory, on
+  the public sign-in routes too. Its signature does not change, and a smaller limit set by the route
+  (`http.MaxBytesReader`) still applies first. An API answer changes: such a body now gets the route's answer to an
+  invalid one (400 in most). At the bump, check that no route takes a bigger JSON body through `DecodeJSON`; uploads
+  read as multipart or as a raw body are not concerned.
+
 ## [0.16.0]
 
 ### Added

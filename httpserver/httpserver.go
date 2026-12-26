@@ -142,8 +142,12 @@ func WriteError(w http.ResponseWriter, r *http.Request, status int, err error) {
 	WriteJSON(w, r, status, ErrResponse{Error: msg})
 }
 
+// maxJSONBody is the default body limit of DecodeJSON.
+const maxJSONBody = 8 << 20
+
 // DecodeJSON decodes a JSON request body into the specified type T.
 // It ensures that no unknown fields are present and validates the input.
+// A body over 8 MB is refused with an *http.MaxBytesError; a route sets a smaller limit with http.MaxBytesReader.
 func DecodeJSON[T any](r *http.Request) (T, error) {
 	var v T
 	defer func() {
@@ -152,7 +156,7 @@ func DecodeJSON[T any](r *http.Request) (T, error) {
 			logger.Error("error closing request body", "err", err)
 		}
 	}()
-	dec := json.NewDecoder(r.Body)
+	dec := json.NewDecoder(http.MaxBytesReader(nil, r.Body, maxJSONBody))
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(&v); err != nil {
 		return v, err
