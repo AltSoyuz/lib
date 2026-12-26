@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.17.1]
+
 ### Fixed
 
 - Kit: `errorText` says `text.serverError` ("Something went wrong on the server. Try again.") for a 500, whose answer is
