@@ -337,6 +337,33 @@ func TestServeGracefulShutdown(t *testing.T) {
 	}
 }
 
+func TestWriteErrorKeepsTheCauseOfA500InTheLog(t *testing.T) {
+	var logs strings.Builder
+	logger.SetOutput(&logs)
+	t.Cleanup(func() { logger.SetOutput(os.Stderr) })
+
+	cause := errors.New("no such table: sessions")
+	for _, tc := range []struct {
+		status int
+		err    error
+		body   string
+	}{
+		{http.StatusInternalServerError, cause, `{"error":"internal"}`},
+		{http.StatusInternalServerError, nil, `{"error":"internal"}`},
+		{http.StatusBadGateway, errors.New("model_unavailable"), `{"error":"model_unavailable"}`},
+		{http.StatusServiceUnavailable, nil, `{"error":"Service Unavailable"}`},
+	} {
+		w := httptest.NewRecorder()
+		WriteError(w, httptest.NewRequest(http.MethodGet, "/", nil), tc.status, tc.err)
+		if got := strings.TrimSpace(w.Body.String()); w.Code != tc.status || got != tc.body {
+			t.Errorf("%d %v: got %d %s; want %s", tc.status, tc.err, w.Code, got, tc.body)
+		}
+	}
+	if out := logs.String(); !strings.Contains(out, " error ") || !strings.Contains(out, "status=500") || !strings.Contains(out, cause.Error()) {
+		t.Fatalf("logs = %q; want the cause of the 500", out)
+	}
+}
+
 func TestWriteErrorClientCanceled(t *testing.T) {
 	var logs strings.Builder
 	logger.SetOutput(&logs)

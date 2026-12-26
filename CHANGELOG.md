@@ -14,6 +14,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (`http.MaxBytesReader`) still applies first. An API answer changes: such a body now gets the route's answer to an
   invalid one (400 in most). At the bump, check that no route takes a bigger JSON body through `DecodeJSON`; uploads
   read as multipart or as a raw body are not concerned.
+- `httpserver`: an API answer changes: `WriteError` with a status of 500 always answers `{"error":"internal"}`. It sent
+  the text of the error, which can hold a query, a table or a path of the server; the log line keeps it whole. Every
+  other status, 502 and 503 included, still sends its text. At the bump, look for a screen that shows the server's
+  error as is (it now shows `internal`), a test that reads the text of a 500, and an error code of the app's own sent
+  with a 500: give that one another status.
 
 ### Changed
 

@@ -114,6 +114,7 @@ func WriteJSON(w http.ResponseWriter, r *http.Request, status int, v any) {
 
 // WriteError writes an error response with the given status code and error message, and logs it as an error.
 // A request its client canceled gets no response and an info line instead: the client is gone, the server did nothing wrong.
+// A 500 always answers {"error":"internal"}: its cause (a query, a path) stays in the log.
 func WriteError(w http.ResponseWriter, r *http.Request, status int, err error) {
 	// The client closed the request (a reload, a page left mid-load): nobody reads the answer, and it is no server fault.
 	if errors.Is(r.Context().Err(), context.Canceled) {
@@ -139,6 +140,9 @@ func WriteError(w http.ResponseWriter, r *http.Request, status int, err error) {
 		logger.Error("http error", args...)
 	}
 
+	if status == http.StatusInternalServerError {
+		msg = "internal"
+	}
 	WriteJSON(w, r, status, ErrResponse{Error: msg})
 }
 
