@@ -299,12 +299,29 @@ func TestCodeRequestsPerEmailAreCapped(t *testing.T) {
 	}
 }
 
-func TestRequestsPerAddressAreCapped(t *testing.T) {
+// A whole venue signs in from one IP address: 60 code requests and 240 verifies in 15 minutes.
+func TestRequestsPerIPAreCapped(t *testing.T) {
 	a := newCodeApp(t, false)
-	for i := range 5 {
-		status(t, a.post("/api/v1/sign-in/code", map[string]string{"email": fmt.Sprintf("m%d@example.org", i)}, "203.0.113.9"), http.StatusNoContent, "")
+	const venue = "203.0.113.9"
+	request := func(i int) *httptest.ResponseRecorder {
+		return a.post("/api/v1/sign-in/code", map[string]string{"email": fmt.Sprintf("m%d@example.org", i)}, venue)
 	}
-	status(t, a.post("/api/v1/sign-in/code", map[string]string{"email": "m5@example.org"}, "203.0.113.9"), http.StatusTooManyRequests, "rate_limit_exceeded")
+	for i := range 60 {
+		status(t, request(i), http.StatusNoContent, "")
+	}
+	w := request(60)
+	status(t, w, http.StatusTooManyRequests, "rate_limit_exceeded")
+	if got := w.Header().Get("Retry-After"); got != "900" {
+		t.Fatalf("Retry-After = %q; want the 15 minutes of the window", got)
+	}
+
+	verify := func() *httptest.ResponseRecorder {
+		return a.post("/api/v1/sign-in/verify", map[string]string{"email": "m0@example.org", "code": "malformed"}, venue)
+	}
+	for range 240 {
+		status(t, verify(), http.StatusBadRequest, "invalid_or_expired_code")
+	}
+	status(t, verify(), http.StatusTooManyRequests, "rate_limit_exceeded")
 }
 
 func TestAMalformedCodeTouchesNothing(t *testing.T) {

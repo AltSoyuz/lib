@@ -61,8 +61,9 @@ func newCodeState() (*codeState, error) {
 	return &codeState{
 		key:      key,
 		perEmail: newEmailLimiter(codesPerEmail, codesWindow),
-		requests: httpserver.NewIPRateLimiter(5, time.Minute),
-		verifies: httpserver.NewIPRateLimiter(20, time.Minute),
+		// Per IP address, wide enough for a whole venue behind one: the accounts are protected per email.
+		requests: httpserver.NewIPRateLimiter(60, 15*time.Minute),
+		verifies: httpserver.NewIPRateLimiter(240, 15*time.Minute),
 	}, nil
 }
 

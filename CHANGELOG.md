@@ -15,6 +15,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   invalid one (400 in most). At the bump, check that no route takes a bigger JSON body through `DecodeJSON`; uploads
   read as multipart or as a raw body are not concerned.
 
+### Changed
+
+- `backoffice`: the sign-in code routes allow one IP address 60 code requests and 240 verifies in 15 minutes, instead of
+  5 and 20 a minute, so that a venue behind one address can sign in at once. Past it the answer is the same 429
+  `rate_limit_exceeded`, but the wait is up to 15 minutes (`Retry-After: 900`) where it was one. The limits per email
+  address (5 codes in 15 minutes, 100 wrong codes a day) do not change. The kit's `text.rateLimited` now says 15
+  minutes: at the bump, change the app's own translation of it, and the docs and test comments that name 5 a minute.
+
 ### Fixed
 
 - `backoffice`: a database error while reading or extending a session no longer signs the person out. An API answer

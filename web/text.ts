@@ -39,7 +39,7 @@ export const text = {
 	newCodeSent: 'A new code is on its way.',
 	enterSixDigits: 'Enter the 6 digits of the code.',
 	tooManyCodes: 'Too many codes were sent to this address. Use the latest one, or wait 15 minutes to ask again.',
-	rateLimited: 'Too many tries from this connection. Wait a minute and try again.',
+	rateLimited: 'Too many tries from this connection. Wait 15 minutes and try again.',
 	invalidEmail: 'Enter a valid email address.',
 	wrongCode: 'This code is wrong or has expired. Check the latest email.',
 	tooManyAttempts: 'Too many wrong codes. Request a new code.',
