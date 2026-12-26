@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -389,4 +390,51 @@ func TestWriteErrorClientCanceled(t *testing.T) {
 	if w.Code != http.StatusInternalServerError || !strings.Contains(logs.String(), " error ") {
 		t.Fatalf("deadline: status %d, logs %q", w.Code, logs.String())
 	}
+}
+
+func TestRequestMetricsOfInventedMethodsAndPanics(t *testing.T) {
+	mux := http.NewServeMux()
+	mux.HandleFunc("/methods/{id}", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) })
+	mux.HandleFunc("GET /panics/{id}", func(http.ResponseWriter, *http.Request) { panic("boom") })
+	mux.HandleFunc("GET /aborts/{id}", func(http.ResponseWriter, *http.Request) { panic(http.ErrAbortHandler) })
+	h := wrapHandlerWithBuiltins(mux)
+	lines := func(route string) (out []string) {
+		var b strings.Builder
+		metrics.WritePrometheus(&b, false)
+		for line := range strings.Lines(b.String()) {
+			if strings.HasPrefix(line, "app_http_requests_total{") && strings.Contains(line, `path="`+route+`"`) {
+				out = append(out, strings.TrimSpace(line))
+			}
+		}
+		return out
+	}
+
+	for i := range 500 {
+		h.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(fmt.Sprintf("X%d", i), "/methods/1", nil))
+	}
+	h.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodPatch, "/methods/1", nil))
+	want := []string{
+		`app_http_requests_total{method="PATCH",path="/methods/{id}",status_code="204"} 1`,
+		`app_http_requests_total{method="other",path="/methods/{id}",status_code="204"} 500`,
+	}
+	if got := lines("/methods/{id}"); !slices.Equal(got, want) {
+		t.Fatalf("invented methods: %d series, %q", len(got), got[:min(3, len(got))])
+	}
+
+	// The panic must still reach net/http, which logs it and closes the connection.
+	f := func(path string, wantPanic any, want []string) {
+		t.Helper()
+		defer func() {
+			t.Helper()
+			if got := recover(); got != wantPanic {
+				t.Fatalf("%s: the caller saw the panic %v; want %v", path, got, wantPanic)
+			}
+			if got := lines(strings.Replace(path, "/7", "/{id}", 1)); !slices.Equal(got, want) {
+				t.Fatalf("%s: %q; want %q", path, got, want)
+			}
+		}()
+		h.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, path, nil))
+	}
+	f("/panics/7", "boom", []string{`app_http_requests_total{method="GET",path="/panics/{id}",status_code="500"} 1`})
+	f("/aborts/7", http.ErrAbortHandler, []string{`app_http_requests_total{method="GET",path="/aborts/{id}",status_code="200"} 1`})
 }

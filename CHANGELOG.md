@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `claude`: `Stream` returns an error wrapping `io.ErrUnexpectedEOF` when the connection closes before `message_stop`; it
+  returned nil, so an app took the half of an answer for the whole. The text received until then has gone to `onDelta`.
+- `httpserver`: a method that is none of HTTP's own is labelled `other` in the request metrics: each invented word made
+  series that were never freed. A request whose handler panics is counted, with status 500 (`http.ErrAbortHandler`
+  excepted); it was not counted at all. The panic goes on to `net/http` as before.
+
 ## [0.17.1]
 
 ### Fixed

@@ -209,6 +209,16 @@ func (rw *statusResponseWriter) Flush() {
 	}
 }
 
+// methodLabel is the method label of the request metrics: a client can send any word as a method, and a series is never freed.
+func methodLabel(method string) string {
+	switch method {
+	case http.MethodGet, http.MethodHead, http.MethodPost, http.MethodPut, http.MethodPatch, http.MethodDelete,
+		http.MethodOptions, http.MethodConnect, http.MethodTrace:
+		return method
+	}
+	return "other"
+}
+
 // routeLabel is the path label of the request metrics: the mux pattern without its method, "unmatched" when none matched.
 func routeLabel(pattern string) string {
 	if pattern == "" {
@@ -246,14 +256,19 @@ func wrapHandlerWithBuiltins(next http.Handler) http.Handler {
 		// Track request duration and status code for all application routes.
 		srw := &statusResponseWriter{ResponseWriter: w, statusCode: http.StatusOK}
 		start := time.Now()
+		defer func() {
+			p := recover()
+			// ErrAbortHandler is a handler's deliberate way to cut an answer, no fault.
+			if p != nil && p != http.ErrAbortHandler {
+				srw.statusCode = http.StatusInternalServerError
+			}
+			path, method := routeLabel(r.Pattern), methodLabel(r.Method)
+			metrics.GetOrCreateCounter(fmt.Sprintf(`app_http_requests_total{method=%q,path=%q,status_code=%q}`, method, path, strconv.Itoa(srw.statusCode))).Inc()
+			metrics.GetOrCreateHistogram(fmt.Sprintf(`app_http_request_duration_seconds{method=%q,path=%q}`, method, path)).Update(time.Since(start).Seconds())
+			if p != nil {
+				panic(p)
+			}
+		}()
 		next.ServeHTTP(srw, r)
-		dur := time.Since(start).Seconds()
-
-		path := routeLabel(r.Pattern)
-		method := r.Method
-		statusCode := strconv.Itoa(srw.statusCode)
-
-		metrics.GetOrCreateCounter(fmt.Sprintf(`app_http_requests_total{method=%q,path=%q,status_code=%q}`, method, path, statusCode)).Inc()
-		metrics.GetOrCreateHistogram(fmt.Sprintf(`app_http_request_duration_seconds{method=%q,path=%q}`, method, path)).Update(dur)
 	})
 }
