@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.17.0]
+
 ### Security
 
 - `httpserver`: `DecodeJSON` refuses a body over 8 MB with an `*http.MaxBytesError`; it read any size into memory, on
