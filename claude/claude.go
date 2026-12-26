@@ -189,7 +189,7 @@ type streamEvent struct {
 }
 
 // Stream sends a streaming message request and invokes onDelta for each text delta.
-// It returns when the stream ends (message_stop), the context is canceled, or an error occurs.
+// It returns nil on message_stop only: a stream that ends before it is cut, an io.ErrUnexpectedEOF.
 func (c *Client) Stream(ctx context.Context, req MessageRequest, onDelta func(string) error) error {
 	req.Stream = true
 	body, err := json.Marshal(req)
@@ -278,5 +278,5 @@ func (c *Client) Stream(ctx context.Context, req MessageRequest, onDelta func(st
 		}
 		return fmt.Errorf("claude stream read: %w", err)
 	}
-	return nil
+	return fmt.Errorf("claude stream ended before message_stop: %w", io.ErrUnexpectedEOF)
 }
