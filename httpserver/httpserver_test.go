@@ -338,6 +338,61 @@ func TestServeGracefulShutdown(t *testing.T) {
 	}
 }
 
+func TestServeCancelsTheRequestsStillRunningAtTheStop(t *testing.T) {
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatalf("listen: %v", err)
+	}
+	var logs strings.Builder
+	logger.SetOutput(&logs)
+	t.Cleanup(func() { logger.SetOutput(os.Stderr) })
+
+	started := make(chan struct{})
+	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		close(started)
+		<-r.Context().Done()
+		WriteError(w, r, http.StatusBadGateway, fmt.Errorf("long call: %w", r.Context().Err()))
+	})
+	ctx, stop := context.WithCancel(context.Background())
+	defer stop()
+	done := make(chan error, 1)
+	go func() { done <- ServeWithListener(ctx, ln, handler) }()
+
+	type answer struct {
+		status int
+		body   string
+		err    error
+	}
+	answered := make(chan answer, 1)
+	go func() {
+		resp, err := (&http.Client{Timeout: 2 * stopTimeout}).Get("http://" + ln.Addr().String() + "/long")
+		if err != nil {
+			answered <- answer{err: err}
+			return
+		}
+		defer resp.Body.Close()
+		b, err := io.ReadAll(resp.Body)
+		answered <- answer{resp.StatusCode, strings.TrimSpace(string(b)), err}
+	}()
+
+	<-started
+	stop()
+	begin := time.Now()
+	if err := <-done; err != nil {
+		t.Fatalf("serve returned %v; want nil", err)
+	}
+	if took := time.Since(begin); took < stopTimeout*8/10 || took > stopTimeout {
+		t.Fatalf("stopped in %v; want between 80 %% and 100 %% of %v", took, stopTimeout)
+	}
+	if got := <-answered; got.err != nil || got.status != http.StatusServiceUnavailable || got.body != `{"error":"server_stopping"}` {
+		t.Fatalf("answer = %+v; want 503 server_stopping", got)
+	}
+	// An answer cut is a fault someone met: it is an error line, seen by whoever reads the errors of a stop.
+	if out := logs.String(); !strings.Contains(out, " error ") || !strings.Contains(out, "http request canceled by the server stop") || !strings.Contains(out, "path=/long") {
+		t.Fatalf("logs = %q", out)
+	}
+}
+
 func TestWriteErrorKeepsTheCauseOfA500InTheLog(t *testing.T) {
 	var logs strings.Builder
 	logger.SetOutput(&logs)

@@ -18,9 +18,16 @@ import (
 	"github.com/VictoriaMetrics/metrics"
 )
 
+// stopTimeout is how long Serve waits for the running requests once its context is done.
+const stopTimeout = 10 * time.Second
+
+// errServerStopping is the cause of a request context canceled by Serve, its message the error of the 503.
+var errServerStopping = errors.New("server_stopping")
+
 // Serve starts HTTP servers on the given addresses with the provided handler.
-// It listens for context cancellation to initiate a graceful shutdown.
-// It returns an error if any server fails to start or if shutdown is problematic.
+// It listens for context cancellation to initiate a graceful shutdown: the running requests get 10 seconds, the context
+// of those still running after 8 is canceled, and WriteError then answers them 503 server_stopping.
+// It returns an error if any server fails to start or if a handler outlives those 10 seconds.
 func Serve(ctx context.Context, addr string, handler http.Handler) error {
 	// Listener with TCP keep-alive configured simply.
 	lc := net.ListenConfig{
@@ -52,6 +59,9 @@ func ServeWithListener(ctx context.Context, ln net.Listener, handler http.Handle
 // serveWithShutdown manages the lifecycle of an HTTP server with graceful shutdown.
 func serveWithShutdown(ctx context.Context, srv *http.Server, ln net.Listener) error {
 	errCh := make(chan error, 1)
+	reqCtx, cancelRequests := context.WithCancelCause(context.Background())
+	defer cancelRequests(errServerStopping)
+	srv.BaseContext = func(net.Listener) context.Context { return reqCtx }
 
 	go func() {
 		// Start the server and send errors to the channel if it fails unexpectedly.
@@ -65,8 +75,9 @@ func serveWithShutdown(ctx context.Context, srv *http.Server, ln net.Listener) e
 	select {
 	case <-ctx.Done():
 		// Bounded graceful shutdown
-		shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		shutdownCtx, cancel := context.WithTimeout(context.Background(), stopTimeout)
 		defer cancel()
+		defer time.AfterFunc(stopTimeout*8/10, func() { cancelRequests(errServerStopping) }).Stop()
 		shutdownErr := srv.Shutdown(shutdownCtx) // Capture the error
 
 		// Drain any potential error from Serve
@@ -115,13 +126,19 @@ func WriteJSON(w http.ResponseWriter, r *http.Request, status int, v any) {
 // WriteError writes an error response with the given status code and error message, and logs it as an error.
 // A request its client canceled gets no response and an info line instead: the client is gone, the server did nothing wrong.
 // A 500 always answers {"error":"internal"}: its cause (a query, a path) stays in the log.
+// A request canceled by the stop of the server (Serve) gets 503 server_stopping, whatever the status, and an error line.
 func WriteError(w http.ResponseWriter, r *http.Request, status int, err error) {
-	// The client closed the request (a reload, a page left mid-load): nobody reads the answer, and it is no server fault.
 	if errors.Is(r.Context().Err(), context.Canceled) {
 		args := []any{"status", status, "method", r.Method, "path", r.URL.Path}
 		if err != nil {
 			args = append(args, "err", err.Error())
 		}
+		if context.Cause(r.Context()) == errServerStopping {
+			logger.Error("http request canceled by the server stop", args...)
+			WriteJSON(w, r, http.StatusServiceUnavailable, ErrResponse{Error: errServerStopping.Error()})
+			return
+		}
+		// The client closed the request (a reload, a page left mid-load): nobody reads the answer, and it is no server fault.
 		logger.Info("http request canceled by the client", args...)
 		return
 	}

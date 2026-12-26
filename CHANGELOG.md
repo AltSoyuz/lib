@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `httpserver`: at the stop, `Serve` cancels the context of the requests still running after 8 of the 10 seconds it
+  waits, so that it returns nil and the app ends normally (database closed, last log line written); it returned
+  `context.DeadlineExceeded`, which the apps take for a fatal error. An API answer changes: `WriteError` answers a
+  request canceled that way 503 `server_stopping`, whatever its status, and logs it as an error (`http request canceled by
+  the server stop`). A handler must follow `r.Context()` to profit: one that detaches its long call
+  (`context.WithoutCancel`, `context.Background`) still ends the stop in an error past 10 seconds, and one that returns
+  without an answer when its context is done sends an empty 200.
 - `claude`: `Stream` returns an error wrapping `io.ErrUnexpectedEOF` when the connection closes before `message_stop`; it
   returned nil, so an app took the half of an answer for the whole. The text received until then has gone to `onDelta`.
 - `httpserver`: a method that is none of HTTP's own is labelled `other` in the request metrics: each invented word made
