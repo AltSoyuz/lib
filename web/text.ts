@@ -14,6 +14,7 @@ export const text = {
 	reconnected: 'The connection is back.',
 	reload: 'Reload',
 	unreachable: 'Cannot reach the server. Check your connection and try again.',
+	serverError: 'Something went wrong on the server. Try again.',
 	skip: 'Skip',
 	continue: 'Continue',
 	getStarted: 'Get started',

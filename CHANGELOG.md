@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Kit: `errorText` says `text.serverError` ("Something went wrong on the server. Try again.") for a 500, whose answer is
+  only `internal` since 0.17.0: the screens showed that word. At the bump, an app in another language translates
+  `serverError`, and one that reads the error code itself maps `internal` the same way.
+
 ## [0.17.0]
 
 ### Security

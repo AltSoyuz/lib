@@ -30,8 +30,9 @@ export async function request(method: string, url: string, body?: unknown, signa
 	return res;
 }
 
-// fetch rejects with a TypeError when the network fails, before any HTTP status.
+// fetch rejects with a TypeError when the network fails, before any HTTP status; a 500 only says "internal".
 export function errorText(e: unknown): string {
 	if (e instanceof TypeError) return text.unreachable;
-	return (e as Error).message;
+	const message = (e as Error).message;
+	return message === 'internal' ? text.serverError : message;
 }
