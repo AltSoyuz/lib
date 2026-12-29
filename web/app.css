@@ -122,6 +122,8 @@
 	/* Space the bottom tab bar covers, home indicator included, and the width of the wide screen sidebar. */
 	--tabbar-height: 0px;
 	--rail-width: 0px;
+	/* The column of a page, its margins left out: what an app fixes to the screen (a composer) lines up on it. */
+	--page-width: 720px;
 
 	--font-sans: system-ui, -apple-system, 'Segoe UI', sans-serif;
 	--font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
@@ -232,7 +234,7 @@ body {
 }
 
 .page {
-	max-width: calc(720px + 2 * var(--space-4));
+	max-width: calc(var(--page-width) + 2 * var(--space-4));
 	margin: 0 auto;
 	padding: var(--page-top) max(var(--space-4), var(--safe-right)) calc(max(var(--tabbar-height), var(--safe-bottom)) + var(--space-6))
 		max(var(--space-4), var(--safe-left));
@@ -998,8 +1000,8 @@ button.cell:disabled {
 		--rail-width: 57px;
 	}
 
-	.page {
-		max-width: calc(52rem + 2 * var(--space-4));
+	:root {
+		--page-width: 52rem;
 	}
 
 	/* The space of Plus Jakarta Sans is a third narrower than a system font's: two words read as one at 13px. */

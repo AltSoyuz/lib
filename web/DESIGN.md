@@ -38,6 +38,7 @@ directory; the catalogue that shows all of it running is `design/` in lib (`npm 
 
 An app writes a token, never a color, a font or a radius of its own. The name says the use:
 
+- **Column:** `--page-width`, for what an app fixes to the screen and lines up on the page.
 - **Surfaces:** `--background`, `--card`, `--sheet`, `--sheet-card`, `--sidebar`, `--fill`, `--tint-soft`.
 - **Text:** `--foreground`; `--muted-foreground` for what explains; `--tint` for what can be tapped; `--destructive`.
 - **Marks:** `--primary` under white text, `--chart-1`, `--positive`, `--negative`. Color never carries the meaning alone: a

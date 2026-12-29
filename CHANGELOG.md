@@ -32,6 +32,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Kit: `Bars`, `AddButton`, `Appearance` and `.tiles`, each drawn until now by two apps or more; `--brand-400`, `--green`,
   `--positive`, `--negative`, `--sidebar`. New words in `text.ts` to translate: `navigation`, `tabs`, `appearance`,
   `themes`, `details`, `highest`.
+- Kit: `--page-width`, the column of a page: a composer fixed to the screen lines up on it. First use: Explore.
 - Kit: a test holds the contrast of the text on each surface to WCAG AA.
 
 ## [0.19.1]
