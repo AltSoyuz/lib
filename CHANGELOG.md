@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `backoffice`: how much each page of an app is opened, to tell the pages in use from the ones nobody opens.
+  `Config.Pages` lists the pages; `POST /api/v1/opens` counts one open, `GET /api/v1/admin/opens` reports 30 days, the
+  admins and the other accounts apart; the metrics `app_page_open_days` and `app_page_opens` (`page`, `admin`) say the
+  30 days before today and change once a day. None says which account opened a page, nor at what time. The counts are
+  kept a year. An app without `Config.Pages` changes nothing; one that sets it copies the
+  `page_counts` table of `schema.sql` into its migrations and compares the list with its routes in a test
+  (`CheckPages`). First real uses: homeapp, maun, Soyspace. Where the others are one person, count the admins only.
+- Kit: `opens.svelte.ts` sends the opens (`countOpens` in the root layout's script) and `admin/Opens.svelte` shows them.
+
 ## [0.18.0]
 
 ### Fixed

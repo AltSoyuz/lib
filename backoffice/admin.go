@@ -15,7 +15,8 @@ import (
 	"github.com/AltSoyuz/lib/logger"
 )
 
-// Mount serves the admin routes, each needing an admin session, and GET /api/v1/features, which needs none.
+// Mount serves the admin routes, each needing an admin session, GET /api/v1/features, which needs none, and with
+// Config.Pages POST /api/v1/opens, which needs a session.
 func (b *Backoffice) Mount(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/v1/features", b.handleFeatures)
 	mux.HandleFunc("GET /api/v1/admin/users", b.handleListUsers(false))
@@ -31,6 +32,10 @@ func (b *Backoffice) Mount(mux *http.ServeMux) {
 	mux.HandleFunc("PUT /api/v1/admin/features/{name}", b.handleSetFeature)
 	mux.HandleFunc("GET /api/v1/admin/audit", b.handleAudit)
 	mux.HandleFunc("GET /api/v1/admin/stats", b.handleStats)
+	if len(b.cfg.Pages) > 0 {
+		mux.HandleFunc("POST /api/v1/opens", b.handleOpen)
+		mux.HandleFunc("GET /api/v1/admin/opens", b.handleOpens)
+	}
 }
 
 // AdminUser is an account in the admin list. Connected means it has a live session of its own (not a View as).

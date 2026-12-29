@@ -46,7 +46,7 @@ node --test web/*.test.ts
 |---|---|
 | `audit` | Audit log: write in the change's transaction, list for a back office. |
 | `auth` | Auth subpackages and SQL artefacts. |
-| `backoffice` | Sign-in by email code, accounts, access, session check, /me, admin routes, View as, announcement, features, account stats. |
+| `backoffice` | Sign-in by email code, accounts, access, session check, /me, admin routes, View as, announcement, features, account stats, page opens. |
 | `buildinfo` | Version flag and build metric. |
 | `claude` | Anthropic Messages API client. |
 | `db` | `database/sql` helpers, migrations, tracing. |

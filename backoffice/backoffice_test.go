@@ -64,6 +64,7 @@ func newApp(t *testing.T, approval bool) *app {
 		SuperAdmins: map[string]struct{}{superAdmin: {}},
 		Sessions:    testPolicy,
 		Features:    []Feature{{Name: "events", Label: "Events"}, {Name: "skillbooks", Label: "Skillbooks"}},
+		Pages:       []string{"/", "/events", "/events/[id]"},
 	})
 	if err != nil {
 		t.Fatalf("new: %v", err)

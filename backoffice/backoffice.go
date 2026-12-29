@@ -1,13 +1,13 @@
 // Package backoffice is the back office the apps share: who may use an app (roles, access states), the session
 // check that enforces it on every request, the admin routes over the accounts, View as, the announcement shown to
-// everyone, the features an admin keeps to the admins, the audit log and the account stats. schema.sql lists the
-// columns and the tables it needs beside lib's auth tables and audit_events.
+// everyone, the features an admin keeps to the admins, the audit log, the account stats and how much each page is
+// opened. schema.sql lists the columns and the tables it needs beside lib's auth tables and audit_events.
 //
 // Every app signs in with a 6-digit code sent by email: RequestCode and VerifyCode, drawn by the kit's SignIn.svelte.
 // Another way to prove an address (a password, a provider) calls SignIn. Every handler that needs a signed-in user
 // calls Check (or RequireAdmin); HandleMe and HandleSignOut serve /me and sign out. Mount serves the admin routes
-// under /api/v1/admin/ and the features under /api/v1/features; the UI kit (lib's web/admin,
-// web/features.svelte.ts) draws them.
+// under /api/v1/admin/, the features under /api/v1/features and the opens under /api/v1/opens; the UI kit (lib's
+// web/admin, web/features.svelte.ts, web/opens.svelte.ts) draws and sends them.
 package backoffice
 
 import (
@@ -17,6 +17,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"sync"
 	"time"
 
 	"github.com/AltSoyuz/lib/auth/passwords"
@@ -72,6 +73,9 @@ type Config struct {
 	Sessions sessions.SessionPolicy
 	// Features are the parts of the app an admin can keep to the admins, in the order the back office lists them.
 	Features []Feature
+	// Pages are the pages whose opens are counted, by day and never by account: each a SvelteKit route without its
+	// groups, "/events/[id]". Without any, nothing is counted and the app needs no page_counts table.
+	Pages []string
 	// OnSignIn runs in every sign-in transaction (a code, SignIn) right after Admit, before the session exists: the
 	// app's own steps, such as dropping a password set before the address was proven. An error refuses the sign-in.
 	OnSignIn func(ctx context.Context, tx *sql.Tx, u User, joined, via string) error
@@ -85,6 +89,9 @@ type Config struct {
 type Backoffice struct {
 	cfg   Config
 	codes *codeState
+
+	opensMu     sync.Mutex
+	opensClosed string // the last day closeDay ran, "" since the start
 }
 
 // New checks the Config.
@@ -100,6 +107,9 @@ func New(cfg Config) (*Backoffice, error) {
 		return nil, errors.New("backoffice: Config.Sessions has no TTL")
 	}
 	if err := checkFeatures(cfg.Features); err != nil {
+		return nil, err
+	}
+	if err := checkPages(cfg.Pages); err != nil {
 		return nil, err
 	}
 	if cfg.SuperAdmins == nil {

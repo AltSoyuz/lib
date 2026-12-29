@@ -56,6 +56,20 @@ export interface AccountStats {
 	restrained: number;
 }
 
+export interface PageOpens {
+	page: string;
+	member_days: number;
+	member_opens: number;
+	admin_days: number;
+	admin_opens: number;
+}
+
+export interface OpensReport {
+	days: number;
+	since: string;
+	pages: PageOpens[];
+}
+
 export const ANNOUNCEMENT_MAX_CHARS = 280;
 
 const call = (method: string, path: string, body?: unknown) => request(method, `/api/v1/admin${path}`, body, undefined, 'admin_failed');
@@ -101,6 +115,10 @@ export async function fetchAudit(f: AuditFilter): Promise<AuditPage> {
 
 export async function fetchStats(): Promise<AccountStats> {
 	return (await call('GET', '/stats')).json();
+}
+
+export async function fetchOpens(): Promise<OpensReport> {
+	return (await call('GET', '/opens')).json();
 }
 
 export const whenShort = (iso: string) =>

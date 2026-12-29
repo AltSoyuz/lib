@@ -26,3 +26,13 @@ CREATE TABLE IF NOT EXISTS features (
   updated_at TEXT NOT NULL,
   updated_by TEXT REFERENCES users(id) ON DELETE SET NULL
 );
+
+-- How many times each page of Config.Pages was opened on a day, by the admins and by the other accounts apart: never
+-- by which account; kept a year. An app without Config.Pages needs no such table.
+CREATE TABLE IF NOT EXISTS page_counts (
+  day   TEXT NOT NULL,
+  page  TEXT NOT NULL,
+  admin INTEGER NOT NULL CHECK (admin IN (0, 1)),
+  opens INTEGER NOT NULL,
+  PRIMARY KEY (day, page, admin)
+);
