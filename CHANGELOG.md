@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.21.0]
+
 ### Changed
 
 - Kit: an app opened, or brought back from the background, on a version older than the server's reloads by itself once
