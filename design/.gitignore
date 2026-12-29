@@ -1,0 +1,6 @@
+node_modules/
+.svelte-kit/
+build/
+shots/
+# The kit, copied from ../web by npm run kit, as an app does.
+src/lib/kit/

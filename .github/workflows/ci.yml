@@ -49,6 +49,9 @@ jobs:
           node-version: "24"
       - name: node --test
         run: node --test web/*.test.ts
+      - name: catalogue, in Chrome
+        working-directory: design
+        run: npm ci && npm run check && npm test
 
   gitleaks:
     name: gitleaks

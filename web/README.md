@@ -16,10 +16,17 @@ kit-check:  # in make check: the copy is never edited by hand
 
 | File | What |
 |---|---|
-| `app.css` | Tokens (dark on `:root`, light on `[data-theme='light']`), base elements, native controls (a bare `input[type=search]` is the search field), buttons (`.filled`, `.tinted`, `.glass`, `.round`, `.destructive`, `.wide`), inset grouped lists (`.section > h2 + ul.list > li > .cell`), `.segmented`, `.chip-row`, `.banner`, the empty state (`.empty-text`, its `.empty-title` above the sentence). Two sizes of one look, iOS 26 and its Liquid Glass: the phone's, and from 1024px wide the same corners, capsules, grouped colors and glass with a wide screen's room (a floating glass sidebar, a 15px body text, 36px controls) and a pointer's hover, by tokens and one media query. |
+| `DESIGN.md` | The design system: its ideas, which component for which need, the tokens, the words. Read it before drawing a screen. |
+| `app.css` | Tokens (dark on `:root`, light on `[data-theme='light']`), base elements, native controls (a bare `input[type=search]` is the search field), buttons (`.filled`, `.tinted`, `.glass`, `.round`, `.destructive`, `.wide`), inset grouped lists (`.section > h2 + ul.list > li > .cell`), `.tiles`, `.segmented`, `.chip-row`, `.banner`, the empty state (`.empty-text`, its `.empty-title` above the sentence). Two sizes of one look: the phone's, and from 1024px wide the same colors and corners with a wide screen's room (a sidebar, lists that stand on the page, a 15px body text, 36px controls) and a pointer's hover, by tokens and one media query. |
+| `fonts/` | Plus Jakarta Sans, Latin, for a wide screen (SIL Open Font License, `OFL.txt`); `app.css` loads it. |
+| `contrast.test.ts` | The text on each surface, pressed rows and fields included, at 4.5, chart marks at 3, in both themes and both sizes. |
 | `Shell.svelte` | The page frame: `.app`, the opaque status bar strip, `main.page`, a `floating` snippet for the tab bar. |
-| `TabBar.svelte` | Floating capsule on a phone, a floating glass panel from 1024px, which a button (or Cmd or Ctrl + `\`) folds to a small panel keeping the button. Needs `.tabbed` on the shell. |
-| `sidebar.svelte.ts` | Whether the desktop sidebar is folded: kept by the browser, written on `<html data-sidebar>` for the CSS; `toggleSidebar()`. The button's words are `text.hideSidebar` and `text.showSidebar`. |
+| `TabBar.svelte` | The navigation below 1024px: a floating capsule of five `tabs` at most. A tab opens where it was left, the current one goes up. Needs `.tabbed` on the shell. |
+| `Sidebar.svelte` | The navigation from 1024px: `brand` and `groups` of pages, which a button (or Cmd or Ctrl + `\`) folds to a strip of icons; the browser keeps the choice. Needs `.tabbed` on the shell. |
+| `nav.ts` | `NavItem`, `NavGroup`, and `currentItem`: the item a page belongs to. `under` lists the other addresses a tab stands for. |
+| `AddButton.svelte` | The round + of a title bar. |
+| `Appearance.svelte` | System, light or dark, a section for an account sheet or a settings page. |
+| `Bars.svelte` | Bars per label, one or more series, with a legend, the values in words for a screen reader and a detail to unfold. |
 | `TitleBar.svelte` | Large or inline title, back button, `trailing` and `banners` snippets, then the offline and new version banners. |
 | `Sheet.svelte` | Bottom sheet on a native `<dialog>`: pull down to close, Cancel/Save header with `onsave`. |
 | `pwa.svelte.ts` | Online state, standalone detection, install prompt, new version check, iOS keyboard viewport fix. |
@@ -38,11 +45,10 @@ kit-check:  # in make check: the copy is never edited by hand
 ## Rules
 
 - An app imports the kit as `$lib/kit/...` and overrides tokens in its own CSS, after `kit/app.css`.
-- Below 1024px the web look changes nothing: a phone renders as before, which the apps check by screenshots at 390px.
 - An app's own card on `--card` adds `box-shadow: var(--card-edge)` (none on a phone, a ring on the web); a field the
   app draws bare inside its own box sets `border: 0`.
 - Icons are the app's: a component with `<svelte:options namespace="svg" />` rendering paths for a name, passed
-  to `TabBar` as the `icon` snippet.
+  to `Sidebar` and `TabBar` as the `icon` snippet.
 - A native control is drawn by the kit: an app writes it bare (`<input type="search">` is the search field: full width,
   a pill with a magnifier) and never draws its own version of one, so every app looks the same.
 - Something enters the kit when a second app uses it; until then it stays in the app.

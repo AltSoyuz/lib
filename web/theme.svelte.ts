@@ -2,7 +2,8 @@ import { browser } from '$app/environment';
 
 export type ThemeChoice = 'system' | 'light' | 'dark';
 
-const COLORS = { light: '#f2f2f7', dark: '#000000' };
+// --background of a phone in app.css; contrast.test.ts holds them together.
+const COLORS = { light: '#f3f2f8', dark: '#111113' };
 
 export const theme = $state<{ choice: ThemeChoice }>({ choice: 'system' });
 

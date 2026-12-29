@@ -5,7 +5,8 @@ Short guide for AI coding assistants working on this repository.
 ## Scope
 
 This is a public Go library module: `github.com/AltSoyuz/lib`, plus `web/`, the UI kit the
-SvelteKit apps copy from the module (see `web/README.md`).
+SvelteKit apps copy from the module (see `web/README.md`, and `web/DESIGN.md` for the design system), and `design/`, the
+catalogue that shows and tests it.
 
 - Keep it libraries-only: no `cmd/`, no app wiring, no product-specific code.
 - Supplier regime: something enters lib at its second real use in an app, and a break ships with its migration (below).
@@ -27,11 +28,13 @@ go vet ./...
 staticcheck ./...   # if installed
 go build ./...
 node --test web/*.test.ts
+(cd design && npm ci && npm run check && npm test)   # the kit in Chrome; captures in design/shots/
 ```
 
 ## Rules
 
 - Single module only. Do not add nested `go.mod` files.
+- A new or changed component of the kit is shown in `design/`.
 - New behavior needs tests. Bug fixes need regression tests.
 - New dependencies need a clear justification; prefer the standard library.
 - Public API changes need a `CHANGELOG.md` entry under `## [Unreleased]`.
@@ -57,6 +60,7 @@ node --test web/*.test.ts
 | `oauthgoogle` | Google Sign-In OAuth provider (code flow + PKCE). |
 | `push` | Web Push to the phones that turned it on, `schema.sql` to copy, `web/push.ts` for the phone side. |
 | `web/` | UI kit (CSS, Svelte, TS) copied by the apps, not a Go package. |
+| `design/` | Catalogue and browser tests of the kit, a SvelteKit app, never copied nor deployed. |
 
 ## Release notes
 

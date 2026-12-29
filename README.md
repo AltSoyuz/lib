@@ -65,7 +65,8 @@ A change to lib reaches the apps in five steps:
 | [`mailer`](./mailer) | Email delivery through blackhole, SMTP, AWS SES v2, or Resend, plus verification URL helper. |
 | [`oauthgoogle`](./oauthgoogle) | Google Sign-In through the OAuth 2.0 authorization-code flow with PKCE, standard library only. |
 | [`push`](./push) | Web Push notifications to the phones that turned them on: VAPID keys, encryption, subscription routes, `Send`. |
-| [`web`](./web) | UI kit for the SvelteKit apps, copied from the module into each app (not a Go package). |
+| [`web`](./web) | The design system and UI kit of the SvelteKit apps, copied from the module into each app (not a Go package); its rules are in [`web/DESIGN.md`](./web/DESIGN.md). |
+| [`design`](./design) | The catalogue of the kit, running: every token and component, with its browser tests (not a Go package). |
 
 ## Install
 

@@ -1,51 +1,76 @@
-/* Design tokens and base styles shared by the apps: an iOS look, dark by default and light under [data-theme='light']
-   (system colors, type sizes, inset grouped lists). Re-theming an app is overriding the brand and semantic tokens in its own CSS. */
+/* Design tokens and base styles of the apps, dark by default and light under [data-theme='light']: Apple's logic (type sizes,
+   inset grouped lists, sheets, targets) in the Violet Bloom look. When to use what: DESIGN.md.
+   Colors from the "violet-bloom" preset of tweakcn (https://github.com/jnsahaj/tweakcn, Apache-2.0, LICENSE-tweakcn.txt), except the fill of the dark
+   theme: the preset's #8c5cff gives white text a contrast of 4.1. contrast.test.ts holds the text on each surface to 4.5. */
+
+/* Latin only, œ and € included; from 1024px, a phone keeps its system font. SIL Open Font License, fonts/OFL.txt. */
+@font-face {
+	font-family: 'Plus Jakarta Sans';
+	font-weight: 200 800;
+	font-display: swap;
+	src: url('./fonts/plus-jakarta-sans.woff2') format('woff2');
+}
+
+/* The space inside 6 542,02 (U+202F) and nothing else: Plus Jakarta Sans has it too thin to see. Listed first, or Chrome
+   makes the space from the main font. */
+@font-face {
+	font-family: 'Thousands Space';
+	src: local('Helvetica Neue'), local('Arial');
+	unicode-range: U+202F;
+}
 
 :root {
 	color-scheme: dark;
 
-	/* Brand scale, purple, hue 295 */
-	--brand-300: oklch(0.72 0.16 295);
-	--brand-500: oklch(0.55 0.25 295);
+	/* The brand, all an app changes to have its own: 300 is written, 400 is drawn (marks, soft fills), 500 is under white text. */
+	--brand-300: #b094ff;
+	--brand-400: #8c5cff;
+	--brand-500: #8250ff;
 
-	/* iOS dark system colors */
-	--gray-6: #1c1c1e;
-	--gray-5: #2c2c2e;
-	--gray-4: #3a3a3c;
-	--gray-3: #48484a;
-	--gray-2: #636366;
-	--red: #ff6961;
+	--gray-6: #222327;
+	--gray-5: #2a2c33;
+	--gray-4: #33353a;
+	--gray-3: #3f424a;
+	--gray-2: #5b5e68;
+	--red: #f97a7a;
+	--green: #34c759;
 
-	/* Semantic mapping. WCAG contrast on background / card / sheet card: foreground 21 / 17.0 / 13.9,
-	   muted-foreground 6.4 / 5.9 / 5.3, tint 8.0 / 6.5 / 5.3, destructive 7.5 / 6.0 / 4.9; white on primary 5.5. */
-	--background: #000;
-	--foreground: #fff;
+	--background: #111113;
+	--foreground: #f0f0f0;
 	--card: var(--gray-6);
-	--card-foreground: #fff;
+	--card-foreground: #f0f0f0;
 	--card-pressed: var(--gray-4);
-	--sheet: var(--gray-6);
+	--sheet: #1a1b1e;
 	--sheet-card: var(--gray-5);
-	--sheet-card-pressed: var(--gray-3);
+	--sheet-card-pressed: var(--gray-4);
 	/* The page under a sheet's backdrop, black at 55 %. */
 	--dimmed: color-mix(in srgb, var(--background) 45%, #000);
-	--muted-foreground: rgb(235 235 245 / 60%);
-	--faint: rgb(235 235 245 / 30%);
+	--muted-foreground: #a0a0a0;
+	--faint: rgb(240 240 240 / 30%);
 	--primary: var(--brand-500);
 	--primary-foreground: #fff;
 	--tint: var(--brand-300);
-	--tint-soft: oklch(0.72 0.16 295 / 18%);
+	--tint-soft: color-mix(in srgb, var(--brand-400) 20%, transparent);
 	--warning-soft: rgb(255 159 10 / 22%);
 	--destructive: var(--red);
-	--separator: rgb(84 84 88 / 65%);
+	/* Under white text, in both themes. */
+	--destructive-fill: #b91c1c;
+	--separator: var(--gray-4);
 	--fill: rgb(118 118 128 / 24%);
 	--fill-selected: var(--gray-2);
 	/* A filter chip, lighter than the page as in Shazam's library. */
 	--chip: var(--gray-5);
 	--bar: rgb(22 22 24 / 82%);
-	/* Chart marks on cards: the tint stepped into the dark-mode lightness band (dataviz validator). */
-	--chart-1: oklch(0.65 0.16 295);
+	--sidebar: #161618;
+	/* The current entry of the sidebar, from left to right. */
+	--here: color-mix(in srgb, var(--brand-400) 24%, transparent);
+	--here-end: color-mix(in srgb, var(--brand-400) 4%, transparent);
+	/* Chart marks on cards. */
+	--chart-1: var(--brand-400);
+	--positive: var(--green);
+	--negative: var(--red);
 	/* Floating controls only (tab bar capsule, chat bubble): dense enough to read over any content. */
-	--glass: rgb(32 32 36 / 86%);
+	--glass: rgb(34 35 39 / 86%);
 	--glass-edge: rgb(255 255 255 / 14%);
 	--glass-blur: blur(24px) saturate(180%);
 	--glass-shadow: 0 8px 24px rgb(0 0 0 / 40%), inset 0 1px 0 rgb(255 255 255 / 8%);
@@ -58,7 +83,7 @@
 	/* iOS 26 corners: small marks, controls, cards and lists, sheets; capsules (999px) for buttons and switches.
 	   A shape inside another keeps the curve concentric: inner radius = outer radius - the gap between them. */
 	--radius-sm: 8px;
-	--radius: 14px;
+	--radius: 12px;
 	--radius-lg: 26px;
 	--radius-xl: 34px;
 	--radius-pill: 999px;
@@ -102,18 +127,21 @@
 	--font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
 }
 
-/* iOS light system colors, set on <html> by the inline script of the app's app.html (theme.svelte.ts).
-   WCAG contrast on background / card: foreground 18.1 / 21, muted-foreground 5.0 / 5.3, tint 6.0 / 6.7,
-   destructive 4.8 / 5.4; white on primary 5.5. */
+/* The light theme, set on <html> by the inline script of the app's app.html (theme.svelte.ts). */
 :root[data-theme='light'] {
 	color-scheme: light;
 
-	--gray-6: #f2f2f7;
-	--gray-5: #e5e5ea;
-	--gray-4: #d1d1d6;
-	--gray-3: #c7c7cc;
-	--gray-2: #aeaeb2;
-	--red: #d70015;
+	--brand-300: #7033ff;
+	--brand-400: #7033ff;
+	--brand-500: #7033ff;
+
+	--gray-6: #f3f2f8;
+	--gray-5: #e7e7ee;
+	--gray-4: #d9d9e2;
+	--gray-3: #c9c9d3;
+	--gray-2: #aeaeb8;
+	--red: #b91c1c;
+	--green: #248a3d;
 
 	--background: var(--gray-6);
 	--foreground: #000;
@@ -123,22 +151,21 @@
 	--sheet: var(--gray-6);
 	--sheet-card: #fff;
 	--sheet-card-pressed: var(--gray-5);
-	--muted-foreground: rgb(60 60 67 / 76%);
-	--faint: rgb(60 60 67 / 30%);
-	--tint: oklch(0.5 0.22 295);
-	--tint-soft: oklch(0.55 0.25 295 / 12%);
+	--muted-foreground: #525252;
+	--faint: rgb(0 0 0 / 30%);
+	--tint-soft: color-mix(in srgb, var(--brand-400) 10%, transparent);
 	--warning-soft: rgb(255 149 0 / 18%);
-	--separator: rgb(60 60 67 / 29%);
+	--separator: var(--gray-5);
 	--fill: rgb(120 120 128 / 16%);
 	--fill-selected: #fff;
 	--chip: #fff;
 	--bar: rgb(249 249 249 / 94%);
-	--chart-1: oklch(0.55 0.25 295);
+	--sidebar: #f5f8fb;
+	--here: color-mix(in srgb, var(--brand-400) 12%, transparent);
 	--glass: rgb(250 250 252 / 86%);
 	--glass-edge: rgb(0 0 0 / 8%);
 	--glass-shadow: 0 8px 24px rgb(0 0 0 / 14%), inset 0 1px 0 rgb(255 255 255 / 70%);
 	--glass-shadow-sm: 0 2px 8px rgb(0 0 0 / 10%), inset 0 1px 0 rgb(255 255 255 / 70%);
-	--ring: var(--brand-500);
 }
 
 @media (min-resolution: 2dppx) {
@@ -157,7 +184,7 @@
 @media (min-width: 1024px) {
 	.tabbed {
 		--tabbar-height: 0px;
-		--rail-width: 248px;
+		--rail-width: 256px;
 	}
 }
 
@@ -298,6 +325,11 @@ button:active:not(:disabled),
 	background: var(--fill);
 }
 
+.filled.destructive {
+	background: var(--destructive-fill);
+	color: #fff;
+}
+
 .tinted {
 	padding: 0 var(--space-4);
 	border-radius: var(--radius-pill);
@@ -361,6 +393,13 @@ textarea {
 	width: 100%;
 	padding: 11px var(--space-3);
 	resize: vertical;
+}
+
+/* iOS centers a date whatever its field says. */
+@supports (-webkit-touch-callout: none) {
+	input::-webkit-date-and-time-value {
+		text-align: inherit;
+	}
 }
 
 input[type='number'] {
@@ -600,7 +639,8 @@ button.cell:disabled {
 	flex: none;
 	width: 8px;
 	height: 8px;
-	margin: 0 2px 0 -2px;
+	/* The end of the row, even when its text is not in a .content that fills it. */
+	margin: 0 2px 0 auto;
 	border-top: 2px solid var(--faint);
 	border-right: 2px solid var(--faint);
 	transform: rotate(45deg);
@@ -727,10 +767,108 @@ button.cell:disabled {
 	font-weight: 400;
 }
 
+/* The text of a filter in the middle of its chip, and a ring for the keyboard, since its select is invisible. */
+.chip-row > label {
+	display: inline-flex;
+	align-items: center;
+}
+
+.chip-row > label:has(:focus-visible) {
+	outline: 2px solid var(--ring);
+	outline-offset: -2px;
+}
+
+.chip-row > button:disabled {
+	color: var(--faint);
+}
+
 .chip-row button[aria-pressed='true'] {
 	background-color: var(--primary);
 	color: var(--primary-foreground);
 	font-weight: 600;
+}
+
+/* Figures side by side, each a .tile (a link, a button or a div): a .label with its icon, the .value, one line of .hint.
+   .wide takes two columns; .none greys a value that asks for nothing; aria-pressed makes a button tile a filter. */
+.tiles {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: var(--space-3);
+	margin: 0 0 var(--space-5);
+	padding: 0;
+	list-style: none;
+}
+
+.tiles > .wide {
+	width: auto;
+	grid-column: span 2;
+}
+
+.tile {
+	display: flex;
+	flex-direction: column;
+	align-items: stretch;
+	justify-content: flex-start;
+	gap: var(--space-1);
+	width: 100%;
+	height: 100%;
+	padding: var(--space-4);
+	border-radius: var(--radius-lg);
+	background: var(--card);
+	box-shadow: var(--card-edge);
+	color: var(--card-foreground);
+	line-height: var(--leading);
+	text-align: left;
+	text-decoration: none;
+}
+
+:is(a, button).tile:active:not(:disabled) {
+	opacity: 1;
+	background: var(--card-pressed);
+}
+
+.tile[aria-pressed='true'] {
+	box-shadow: inset 0 0 0 2px var(--primary);
+}
+
+.tile .label {
+	display: flex;
+	align-items: center;
+	gap: var(--space-2);
+	color: var(--muted-foreground);
+	font-size: var(--text-subhead);
+	font-weight: 500;
+}
+
+.tile svg {
+	flex: none;
+	width: 20px;
+	height: 20px;
+	fill: none;
+	stroke: var(--tint);
+	stroke-width: 1.8;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+.tile .value {
+	font-size: 1.75rem;
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+	line-height: 1.2;
+}
+
+.tile .value.none {
+	color: var(--muted-foreground);
+}
+
+/* One line: a tile keeps its size, whatever is written. */
+.tile .hint {
+	overflow: hidden;
+	color: var(--muted-foreground);
+	font-size: var(--text-subhead);
+	text-overflow: ellipsis;
+	white-space: nowrap;
 }
 
 /* Inline banner under the large title: offline, new version, viewing as, an announcement, a notice. */
@@ -819,20 +957,18 @@ button.cell:disabled {
 	}
 }
 
-/* The desktop look, from 1024px wide: nothing here applies below. Apple asks the same material and the same curves on every
-   platform (HIG, Liquid Glass) and a layout and a density of each: so this is the phone's look, its iOS 26 corners, its
-   capsules, its grouped colors and its glass, with a wide screen's room, a pointer's hover and a text sized for a desk. */
+/* The desktop look, from 1024px wide: nothing here applies below. The same colors and curves as the phone, with a wide screen's
+   room, a pointer's hover and a text sized for a desk. A surface is kept for what is filled in, a figure and a sheet. */
 @media (min-width: 1024px) {
 	/* The light theme sets these again below 1024px with a selector that wins over :root alone. */
 	:root,
 	:root[data-theme='light'] {
-		/* A fine rule: the phone's separator is drawn for a thick finger-sized row, too heavy for a desktop's. */
-		--separator: color-mix(in oklab, var(--foreground) 11%, transparent);
-		/* A hairline ring around a card: it takes no room, so a card keeps its size. */
-		--card-edge: 0 0 0 0.5px color-mix(in oklab, var(--foreground) 9%, transparent);
+		--font-sans: 'Thousands Space', 'Plus Jakarta Sans', system-ui, sans-serif;
+		/* A ring around a card: it takes no room, so a card keeps its size. */
+		--card-edge: 0 0 0 1px var(--separator);
 		/* The border of a field. */
-		--input: color-mix(in oklab, var(--foreground) 16%, transparent);
-		--shadow-xs: 0 0.5px 1px rgb(0 0 0 / 14%);
+		--input: var(--separator);
+		--chip: var(--fill);
 
 		/* The phone's iOS text styles, in the sizes of a desk: body 15px where the phone has 17px. */
 		--text-large-title: 1.75rem;
@@ -849,14 +985,26 @@ button.cell:disabled {
 		--control-height: 36px;
 	}
 
-	/* The sidebar floats as a panel of glass, 12px from the window's edges: the rail is its width and that room on both sides. */
-	.tabbed {
-		--rail-width: 280px;
+	:root {
+		--background: #1a1b1e;
 	}
 
-	/* The sidebar folded to a small floating panel that keeps the button (sidebar.svelte.ts writes data-sidebar on <html>). */
+	:root[data-theme='light'] {
+		--background: #fdfdfd;
+	}
+
+	/* The sidebar folded to a strip of icons (Sidebar.svelte writes data-sidebar on <html>). */
 	:root[data-sidebar='collapsed'] .tabbed {
-		--rail-width: 72px;
+		--rail-width: 57px;
+	}
+
+	.page {
+		max-width: calc(52rem + 2 * var(--space-4));
+	}
+
+	/* The space of Plus Jakarta Sans is a third narrower than a system font's: two words read as one at 13px. */
+	:where(body, button, input, select, textarea) {
+		word-spacing: 0.06em;
 	}
 
 	@media (prefers-reduced-motion: no-preference) {
@@ -874,8 +1022,11 @@ button.cell:disabled {
 		letter-spacing: -0.025em;
 	}
 
+	.section {
+		margin-bottom: 40px;
+	}
+
 	.section > h2 {
-		margin-bottom: var(--space-3);
 		font-weight: 600;
 		letter-spacing: -0.01em;
 	}
@@ -888,11 +1039,6 @@ button.cell:disabled {
 	/* The phone's capsules at a pointer's size. */
 	.filled {
 		min-height: calc(var(--control-height) + 4px);
-	}
-
-	.filled.destructive {
-		background: var(--destructive);
-		color: #fff;
 	}
 
 	@media (hover: hover) {
@@ -981,6 +1127,89 @@ button.cell:disabled {
 		margin: var(--space-2) 0 0;
 	}
 
+	/* A list that is read stands on the page: its text starts and ends with the titles, only the hover goes past them.
+	   One that is filled in (a field, a lone button) keeps its surface, as does any list of a sheet. */
+	.page .list:not(dialog .list, :has(input:not([type='file'], [type='checkbox']), select, textarea, > li:only-child > .centered)) {
+		--bleed: var(--space-3);
+
+		border-radius: 0;
+		background: none;
+		box-shadow: none;
+		overflow: visible;
+
+		> li,
+		> li > .cell {
+			border-radius: var(--radius);
+		}
+
+		> .cell,
+		> li > .cell {
+			width: calc(100% + 2 * var(--bleed));
+			margin: 0 calc(-1 * var(--bleed));
+			padding-right: var(--bleed);
+			padding-left: var(--bleed);
+		}
+
+		> li + li::before {
+			left: 0;
+		}
+
+		> li.cell + li.cell::before {
+			right: var(--bleed);
+			left: var(--bleed);
+		}
+
+		/* The first row brings its own air under a title. */
+		h2 + & {
+			margin-top: calc(-1 * var(--space-2));
+		}
+
+		> li > .centered {
+			justify-content: flex-start;
+		}
+
+		> .with-action > button:last-child {
+			margin-right: 0;
+		}
+
+		.bars-cell {
+			padding-right: 0;
+			padding-left: 0;
+		}
+
+		/* Two columns: the name, then its facts. The first has one width, so that the facts line up whatever ends the row. */
+		.content:has(> .title + .subtitle:last-child) {
+			display: grid;
+			grid-template-columns: minmax(0, 20rem) minmax(0, 1fr);
+			align-items: baseline;
+			gap: var(--space-4);
+		}
+
+		.value {
+			color: var(--foreground);
+		}
+	}
+
+	.tiles {
+		grid-template-columns: repeat(4, minmax(0, 1fr));
+	}
+
+	@media (hover: hover) {
+		:is(a, button).tile:hover:not(:disabled) {
+			opacity: 1;
+			background: var(--card-pressed);
+		}
+	}
+
+	/* A menu opens downwards at a desk: one chevron, the pair is the one of iOS. */
+	.picker .value::after {
+		width: 10px;
+		height: 6px;
+		background: var(--muted-foreground);
+		-webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='m1 1 4 4 4-4' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+		mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='m1 1 4 4 4-4' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+	}
+
 	.segmented {
 		width: fit-content;
 		max-width: 100%;
@@ -1023,7 +1252,8 @@ button.cell:disabled {
 
 /* A touch screen at desktop width keeps a finger's targets and iOS's 16px fields. */
 @media (min-width: 1024px) and (pointer: coarse) {
-	:root {
+	:root,
+	:root[data-theme='light'] {
 		--control-height: 44px;
 	}
 

@@ -7,6 +7,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Kit: the design system. One look, tried in homeapp then validated on an iPhone, replaces the iOS purple one: Violet
+  Bloom's colors, Plus Jakarta Sans on a wide screen (served by the kit), and from 1024px lists that stand on the page.
+  `web/DESIGN.md` says which component for which need; `design/` shows them running and tests them in Chrome.
+- **Breaking**, kit: `TabBar` is the phone's navigation only and takes no `brand`; the new `Sidebar` is the one of a wide
+  screen, with groups. An app renders both in the shell's `floating`. Their
+  names for a screen reader are `text.tabs` and `text.navigation`, where it was "Main", and the class `.tabbar` is gone:
+  browser tests that look for them follow. A tab now opens where it was left, its query included: a page removes from its
+  address a parameter that acts once (`?qr`).
+- **Breaking**, kit: `sidebar.svelte.ts` is gone, its state is in `Sidebar.svelte`.
+- Kit: the page is `#111113` in the dark and `#f3f2f8` in the light on a phone: an app puts them in its `app.html`
+  (`theme-color`) and its manifest.
+
+### Fixed
+
+- Kit: white text on a `.filled.destructive` button reads in the dark (2.8 before) and on a phone, where it was red on
+  violet; a touch screen at desktop width has its 44px controls in the light theme too; text reads on a pressed row of a
+  sheet.
+
+### Added
+
+- Kit: `Bars`, `AddButton`, `Appearance` and `.tiles`, each drawn until now by two apps or more; `--brand-400`, `--green`,
+  `--positive`, `--negative`, `--sidebar`. New words in `text.ts` to translate: `navigation`, `tabs`, `appearance`,
+  `themes`, `details`, `highest`.
+- Kit: a test holds the contrast of the text on each surface to WCAG AA.
+
 ## [0.19.1]
 
 ### Fixed
