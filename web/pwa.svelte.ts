@@ -15,7 +15,8 @@ export const pwa = $state({
 	installPrompt: null as BeforeInstallPromptEvent | null
 });
 
-// Where the person last tapped or typed: a page they acted on may hold a draft, an open form or a recording.
+// The page last acted on: it may hold a draft, an open form or a recording. Its path alone, since a draft outlives a change of
+// query; a pointer lifted counts, since a swipe fires no click, while a scroll ends in pointercancel.
 let touched = '';
 
 // Chrome fires beforeinstallprompt once per page load, often before /install mounts.
@@ -39,7 +40,7 @@ if (browser) {
 	});
 	// Only iOS sets navigator.standalone: on Android the system bars keep the window shorter than the screen, so every remeasure would replay the open sheets.
 	if ((navigator as Navigator & { standalone?: boolean }).standalone === true) healViewportAfterKeyboard();
-	for (const type of ['click', 'input']) document.addEventListener(type, () => (touched = location.href), { capture: true });
+	for (const type of ['pointerup', 'click', 'input']) document.addEventListener(type, () => (touched = location.pathname), { capture: true });
 	// A home screen app comes back from the background without loading a page: the check at load does not run again.
 	document.addEventListener('visibilitychange', () => {
 		if (document.visibilityState === 'visible') void checkVersion();
@@ -96,7 +97,7 @@ async function checkVersion() {
 		return;
 	}
 	if (!(await activated(reg.installing ?? reg.waiting))) return;
-	if (touched === location.href || document.querySelector('dialog[open]')) return;
+	if (touched === location.pathname || document.querySelector('dialog[open]')) return;
 	// Whatever goes wrong on the server, never a loop of reloads.
 	if (Date.now() - Number(sessionStorage.getItem('kit.reloaded')) < 60_000) return;
 	sessionStorage.setItem('kit.reloaded', String(Date.now()));

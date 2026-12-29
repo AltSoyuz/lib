@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.21.1]
+
+### Fixed
+
+- Kit: the reload of v0.21.0 could lose a draft when only the page's query had changed since it was typed, and an action
+  made by a swipe, which fires no click. The page's path is compared alone, and a pointer lifted counts as acting; a
+  scroll does not.
+
 ## [0.21.0]
 
 ### Changed
