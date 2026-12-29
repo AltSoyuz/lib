@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.19.1]
+
 ### Fixed
 
 - `backoffice`: `app_page_open_days` and `app_page_opens` are computed at the first scrape of the day too, and the counts
