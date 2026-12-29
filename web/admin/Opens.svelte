@@ -3,12 +3,15 @@
 	import { errorText } from '../api';
 	import { fetchOpens, type OpensReport } from './admin';
 
-	// How much each page is opened (Config.Pages), the most used by the members first, then the pages never opened.
+	// How much each page is opened (Config.Pages), the most used by the members first, then the pages not opened.
+	// counted says whose opens the app counts (its countOpens): a page the others use is not one to remove.
+	let { counted = 'signed-in accounts only' }: { counted?: string } = $props();
+
 	let report = $state<OpensReport | null>(null);
 	let error = $state<string | null>(null);
 
 	let opened = $derived(report?.pages.filter((p) => p.member_opens + p.admin_opens > 0) ?? []);
-	let never = $derived(report?.pages.filter((p) => p.member_opens + p.admin_opens === 0) ?? []);
+	let idle = $derived(report?.pages.filter((p) => p.member_opens + p.admin_opens === 0) ?? []);
 
 	const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 	const line = (who: string, days: number, opens: number) => (opens ? `${who} ${plural(days, 'day')}, ${plural(opens, 'open')}` : '');
@@ -43,17 +46,18 @@
 			</ul>
 		{/if}
 		<p class="footer">
-			{report.since ? `Counted since ${longDate(report.since)}, signed in only, never by account.` : 'Nothing counted yet.'}
+			{report.since ? `Counted since ${longDate(report.since)}: ${counted}, never which account.` : 'Nothing counted yet.'}
 		</p>
 	</section>
-	{#if report.since && never.length}
+	{#if report.since && idle.length}
 		<section class="section">
-			<h2>Never opened ({never.length})</h2>
+			<h2>Not opened in {report.days} days ({idle.length})</h2>
 			<ul class="list">
-				{#each never as p (p.page)}
+				{#each idle as p (p.page)}
 					<li class="cell"><span class="content">{p.page}</span></li>
 				{/each}
 			</ul>
+			<p class="footer">Counted: {counted}. A page someone else uses is listed here too.</p>
 		</section>
 	{/if}
 {/if}

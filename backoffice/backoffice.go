@@ -92,6 +92,7 @@ type Backoffice struct {
 
 	opensMu     sync.Mutex
 	opensClosed string // the last day closeDay ran, "" since the start
+	opensPast   OpensReport
 }
 
 // New checks the Config.

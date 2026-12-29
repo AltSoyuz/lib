@@ -13,6 +13,7 @@ import (
 	"github.com/AltSoyuz/lib/audit"
 	"github.com/AltSoyuz/lib/httpserver"
 	"github.com/AltSoyuz/lib/logger"
+	"github.com/VictoriaMetrics/metrics"
 )
 
 // Mount serves the admin routes, each needing an admin session, GET /api/v1/features, which needs none, and with
@@ -35,6 +36,7 @@ func (b *Backoffice) Mount(mux *http.ServeMux) {
 	if len(b.cfg.Pages) > 0 {
 		mux.HandleFunc("POST /api/v1/opens", b.handleOpen)
 		mux.HandleFunc("GET /api/v1/admin/opens", b.handleOpens)
+		metrics.RegisterMetricsWriter(b.writeOpensMetrics)
 	}
 }
 

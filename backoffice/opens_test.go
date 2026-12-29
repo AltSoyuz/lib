@@ -9,8 +9,6 @@ import (
 	"testing"
 	"testing/fstest"
 	"time"
-
-	"github.com/VictoriaMetrics/metrics"
 )
 
 func (a *app) opens(cookie *http.Cookie) OpensReport {
@@ -95,7 +93,7 @@ func TestTheMetricsSayThePastDaysAndOldCountsGo(t *testing.T) {
 	}
 
 	var sb strings.Builder
-	metrics.WritePrometheus(&sb, false)
+	a.bo.writeOpensMetrics(&sb)
 	for _, want := range []string{
 		// Not the two opens of today: the metrics change once a day.
 		`app_page_open_days{page="/events",admin="false"} 2`, `app_page_opens{page="/events",admin="false"} 7`,
@@ -108,6 +106,25 @@ func TestTheMetricsSayThePastDaysAndOldCountsGo(t *testing.T) {
 	var oldest string
 	if err := a.db.QueryRow(`SELECT MIN(day) FROM page_counts`).Scan(&oldest); err != nil || oldest != past(365) {
 		t.Fatalf("oldest day kept = %s (%v), want %s", oldest, err, past(365))
+	}
+}
+
+func TestAScrapeAloneClosesTheDay(t *testing.T) {
+	a := newApp(t, false)
+	past := func(days int) string { return time.Now().AddDate(0, 0, -days).Format(time.DateOnly) }
+	if _, err := a.db.Exec(`INSERT INTO page_counts (day, page, admin, opens) VALUES (?, '/', 1, 5), (?, '/', 1, 5)`, past(31), past(366)); err != nil {
+		t.Fatal(err)
+	}
+	// The metrics of an app nobody opens any more, its report still that of the day it was last opened.
+	a.bo.opensClosed, a.bo.opensPast = past(1), OpensReport{Pages: []PageOpens{{Page: "/", AdminDays: 9, AdminOpens: 9}}}
+	var sb strings.Builder
+	a.bo.writeOpensMetrics(&sb)
+	if want := `app_page_open_days{page="/",admin="true"} 0` + "\n"; !strings.Contains(sb.String(), want) {
+		t.Fatalf("no %s in:\n%s", want, sb.String())
+	}
+	var days int
+	if err := a.db.QueryRow(`SELECT COUNT(*) FROM page_counts`).Scan(&days); err != nil || days != 1 {
+		t.Fatalf("days kept = %d (%v), want the one within a year", days, err)
 	}
 }
 

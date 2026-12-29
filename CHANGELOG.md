@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `backoffice`: `app_page_open_days` and `app_page_opens` are computed at the first scrape of the day too, and the counts
+  past a year deleted then: they waited for an open, so an app nobody opened any more kept the figures of its last day.
+- Kit: `admin/Opens.svelte` calls its second list "Not opened in 30 days", which it is, instead of "Never opened", and
+  says whose opens are counted under both: `counted`, for an app that counts fewer than its signed-in accounts.
+
 ## [0.19.0]
 
 ### Added

@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"net/http"
 	"path"
@@ -15,7 +16,6 @@ import (
 
 	"github.com/AltSoyuz/lib/httpserver"
 	"github.com/AltSoyuz/lib/logger"
-	"github.com/VictoriaMetrics/metrics"
 )
 
 // opensDays is the window of the opens report; the counts of a day are deleted after opensKeptDays.
@@ -80,39 +80,45 @@ func (b *Backoffice) handleOpen(w http.ResponseWriter, r *http.Request) {
 		httpserver.WriteError(w, r, http.StatusInternalServerError, fmt.Errorf("internal: cannot count an open of %s: %w", in.Page, err))
 		return
 	}
-	if err := b.closeDay(r.Context(), now); err != nil {
+	if _, err := b.closeDay(r.Context(), now); err != nil {
 		logger.Error("opens_close_day_error", "err", err)
 	}
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// closeDay runs at the first open of each day, and of each start: it deletes the counts past opensKeptDays and sets
-// app_page_open_days and app_page_opens to the 30 days before today. The metrics change once a day because a counter
-// scraped every few seconds would keep the time of each open, which names someone where the members are few.
-func (b *Backoffice) closeDay(ctx context.Context, now time.Time) error {
+// closeDay returns the report of the 30 days before today, read once a day: at the first open or the first scrape of
+// the day, when it also deletes the counts past opensKeptDays.
+func (b *Backoffice) closeDay(ctx context.Context, now time.Time) (OpensReport, error) {
 	b.opensMu.Lock()
 	defer b.opensMu.Unlock()
 	today := now.Format(time.DateOnly)
 	if b.opensClosed == today {
-		return nil
+		return b.opensPast, nil
 	}
 	if _, err := b.cfg.DB.ExecContext(ctx, `DELETE FROM page_counts WHERE day < ?`, now.AddDate(0, 0, -opensKeptDays).Format(time.DateOnly)); err != nil {
-		return fmt.Errorf("cannot delete the old counts: %w", err)
+		return OpensReport{}, fmt.Errorf("cannot delete the old counts: %w", err)
 	}
 	report, err := b.Opens(ctx, now.AddDate(0, 0, -1))
 	if err != nil {
-		return err
+		return OpensReport{}, err
+	}
+	b.opensPast, b.opensClosed = report, today
+	return report, nil
+}
+
+// writeOpensMetrics writes app_page_open_days and app_page_opens, the 30 days before today, at each scrape. They
+// change once a day because a counter scraped every few seconds would keep the time of each open, which names someone
+// where the members are few; and at a scrape, so that the pages of an app nobody opens any more go down to 0.
+func (b *Backoffice) writeOpensMetrics(w io.Writer) {
+	report, err := b.closeDay(context.Background(), time.Now().Local())
+	if err != nil {
+		logger.Error("opens_metrics_error", "err", err)
+		return
 	}
 	for _, p := range report.Pages {
-		set := func(admin string, days, opens int) {
-			metrics.GetOrCreateGauge(fmt.Sprintf(`app_page_open_days{page=%q,admin=%q}`, p.Page, admin), nil).Set(float64(days))
-			metrics.GetOrCreateGauge(fmt.Sprintf(`app_page_opens{page=%q,admin=%q}`, p.Page, admin), nil).Set(float64(opens))
-		}
-		set("false", p.MemberDays, p.MemberOpens)
-		set("true", p.AdminDays, p.AdminOpens)
+		_, _ = fmt.Fprintf(w, "app_page_open_days{page=%q,admin=\"false\"} %d\napp_page_open_days{page=%q,admin=\"true\"} %d\n", p.Page, p.MemberDays, p.Page, p.AdminDays)
+		_, _ = fmt.Fprintf(w, "app_page_opens{page=%q,admin=\"false\"} %d\napp_page_opens{page=%q,admin=\"true\"} %d\n", p.Page, p.MemberOpens, p.Page, p.AdminOpens)
 	}
-	b.opensClosed = today
-	return nil
 }
 
 // Opens reports the opens of the 30 days that end with the day of last, included, in the server's time zone.
