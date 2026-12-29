@@ -36,11 +36,13 @@ if (browser) {
 	});
 	// Only iOS sets navigator.standalone: on Android the system bars keep the window shorter than the screen, so every remeasure would replay the open sheets.
 	if ((navigator as Navigator & { standalone?: boolean }).standalone === true) healViewportAfterKeyboard();
-	// A home screen app comes back from the background without loading a page: nothing else checks for a new version.
+	// A home screen app comes back from the background without loading a page: the check at load does not run again.
 	document.addEventListener('visibilitychange', () => {
 		if (document.visibilityState === 'visible') void checkVersion();
 	});
 	window.addEventListener('online', () => void checkVersion());
+	// On a slow network the worker opens the shell it kept, maybe an older version; called here, 'load' has already fired.
+	void checkVersion();
 }
 
 // WebKit bug in home screen apps: once the keyboard closes, the viewport can stay short for the session, leaving the
