@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.20.1]
+
+### Fixed
+
+- Kit: an app opened on a network slower than 4 s starts from the shell its worker kept, which can be the version before
+  the last release, and nothing said so until it went to the background and back. It now asks for the server's version at
+  each load too: the banner shows, and the next page loads the new version where the app reloads on `updated`.
+
 ## [0.20.0]
 
 ### Changed
