@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Kit: an app opened, or brought back from the background, on a version older than the server's reloads by itself once
+  the worker holds the new files. Until now it only showed the banner, and a home screen app on iOS stays in memory for
+  days: the old version stayed until a tap or another page. A page where the person tapped or typed, or with a sheet
+  open, is left alone: the banner shows, and the next page loads the new version. At most one reload per minute.
+  Tried in an app on the home screen of the iOS 26.5 simulator.
+
 ## [0.20.1]
 
 ### Fixed

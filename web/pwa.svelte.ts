@@ -15,6 +15,9 @@ export const pwa = $state({
 	installPrompt: null as BeforeInstallPromptEvent | null
 });
 
+// Where the person last tapped or typed: a page they acted on may hold a draft, an open form or a recording.
+let touched = '';
+
 // Chrome fires beforeinstallprompt once per page load, often before /install mounts.
 if (browser) {
 	pwa.online = navigator.onLine;
@@ -36,6 +39,7 @@ if (browser) {
 	});
 	// Only iOS sets navigator.standalone: on Android the system bars keep the window shorter than the screen, so every remeasure would replay the open sheets.
 	if ((navigator as Navigator & { standalone?: boolean }).standalone === true) healViewportAfterKeyboard();
+	for (const type of ['click', 'input']) document.addEventListener(type, () => (touched = location.href), { capture: true });
 	// A home screen app comes back from the background without loading a page: the check at load does not run again.
 	document.addEventListener('visibilitychange', () => {
 		if (document.visibilityState === 'visible') void checkVersion();
@@ -79,14 +83,35 @@ function healViewportAfterKeyboard() {
 	});
 }
 
-// Compares the running build with the server's /_app/version.json; the worker update readies the new files meanwhile.
+// Compares the running build with the server's /_app/version.json. A newer one is loaded by itself once its worker holds every
+// file, so that a slow network cannot bring the old shell back; on a page acted on, the banner says it and the next page loads it.
 async function checkVersion() {
-	if (updated.current) return;
-	if (await updated.check()) {
-		console.info('a new version is on the server');
-		const reg = await navigator.serviceWorker?.getRegistration();
-		await reg?.update().catch((e) => console.warn('service worker update:', e));
+	if (!updated.current && !(await updated.check())) return;
+	const reg = await navigator.serviceWorker?.getRegistration();
+	if (!reg) return;
+	try {
+		await reg.update();
+	} catch (e) {
+		console.warn('service worker update:', e);
+		return;
 	}
+	if (!(await activated(reg.installing ?? reg.waiting))) return;
+	if (touched === location.href || document.querySelector('dialog[open]')) return;
+	// Whatever goes wrong on the server, never a loop of reloads.
+	if (Date.now() - Number(sessionStorage.getItem('kit.reloaded')) < 60_000) return;
+	sessionStorage.setItem('kit.reloaded', String(Date.now()));
+	location.reload();
+}
+
+// No worker on its way: the new one took over already.
+function activated(worker: ServiceWorker | null): Promise<boolean> {
+	if (!worker || worker.state === 'activated') return Promise.resolve(true);
+	return new Promise((resolve) => {
+		worker.addEventListener('statechange', () => {
+			if (worker.state === 'activated') resolve(true);
+			else if (worker.state === 'redundant') resolve(false);
+		});
+	});
 }
 
 export async function promptInstall(): Promise<void> {

@@ -29,7 +29,7 @@ kit-check:  # in make check: the copy is never edited by hand
 | `Bars.svelte` | Bars per label, one or more series, with a legend, the values in words for a screen reader and a detail to unfold. |
 | `TitleBar.svelte` | Large or inline title, back button, `trailing` and `banners` snippets, then the offline and new version banners. |
 | `Sheet.svelte` | Bottom sheet on a native `<dialog>`: pull down to close, Cancel/Save header with `onsave`. |
-| `pwa.svelte.ts` | Online state, standalone detection, install prompt, new version check, iOS keyboard viewport fix. |
+| `pwa.svelte.ts` | Online state, standalone detection, install prompt, reload on a new version, iOS keyboard viewport fix. |
 | `theme.svelte.ts` | System, light or dark per device: `initTheme(key)` once in the root layout. |
 | `api.ts` | `request()` for JSON calls to the app's API, `HttpError`, `errorText()`. |
 | `SignIn.svelte` | The sign-in by a 6-digit code sent by email, against lib's `backoffice` (`POST /api/v1/sign-in/code`, `POST /api/v1/sign-in/verify`): email step, code step that outlives a reload of the app, resend after 30 s; `children` goes under the email step. |
