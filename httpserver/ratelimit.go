@@ -3,6 +3,7 @@ package httpserver
 import (
 	"fmt"
 	"net/http"
+	"net/netip"
 	"sync"
 	"time"
 
@@ -15,6 +16,7 @@ import (
 //   - No goroutines: cleanup is lazy, triggered inside Allow.
 //   - Single mutex over a plain map: predictable, no lock-free magic.
 //   - Metrics via VictoriaMetrics counters: one label per endpoint.
+//   - An IPv6 address counts as its /64, the least one customer gets.
 type IPRateLimiter struct {
 	mu          sync.Mutex
 	entries     map[string]*ipEntry
@@ -40,9 +42,23 @@ func NewIPRateLimiter(maxReqs int, window time.Duration) *IPRateLimiter {
 	}
 }
 
-// Allow reports whether the given IP is within the rate limit.
+// limitKey is what ip is counted under: itself, or its /64 for an IPv6 address.
+func limitKey(ip string) string {
+	addr, err := netip.ParseAddr(ip)
+	if err != nil {
+		return ip
+	}
+	addr = addr.Unmap()
+	if addr.Is4() {
+		return addr.String()
+	}
+	return netip.PrefixFrom(addr.WithZone(""), 64).Masked().String()
+}
+
+// Allow reports whether the given IP, or its /64 for an IPv6 address, is within the rate limit.
 // Expired entries are swept lazily every cleanupInterval to keep memory bounded.
 func (l *IPRateLimiter) Allow(ip string) bool {
+	key := limitKey(ip)
 	l.mu.Lock()
 	defer l.mu.Unlock()
 
@@ -57,9 +73,9 @@ func (l *IPRateLimiter) Allow(ip string) bool {
 		l.lastCleanup = now
 	}
 
-	e, ok := l.entries[ip]
+	e, ok := l.entries[key]
 	if !ok || now.After(e.windowEnd) {
-		l.entries[ip] = &ipEntry{count: 1, windowEnd: now.Add(l.window)}
+		l.entries[key] = &ipEntry{count: 1, windowEnd: now.Add(l.window)}
 		return true
 	}
 	e.count++
