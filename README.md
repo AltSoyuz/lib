@@ -60,6 +60,7 @@ A change to lib reaches the apps in five steps:
 | [`claude`](./claude) | Minimal Anthropic Messages API client with normal and streaming completions. |
 | [`db`](./db) | `database/sql` helpers: null conversion, SQLite uniqueness checks, migrations, transactions, and tracing. |
 | [`envflag`](./envflag) | `flag` parsing with environment-variable fallback and optional env prefix. |
+| [`errtrack`](./errtrack) | A copy of each error of the log to an error tracker (Accroc, Sentry), without the texts that can quote what people wrote. |
 | [`httpserver`](./httpserver) | HTTP helpers for serving, graceful shutdown, JSON, IP detection, rate limiting, and embedded UI assets. |
 | [`logger`](./logger) | Small structured logger with flag-based level/output/timezone settings and stdlib bridge. |
 | [`mailer`](./mailer) | Email delivery through blackhole, SMTP, AWS SES v2, or Resend, plus verification URL helper. |

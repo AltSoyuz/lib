@@ -54,6 +54,7 @@ node --test web/*.test.ts
 | `claude` | Anthropic Messages API client. |
 | `db` | `database/sql` helpers, migrations, tracing. |
 | `envflag` | Flags with env fallback. |
+| `errtrack` | Errors of the log copied to an error tracker, private texts withheld. |
 | `httpserver` | HTTP serving, JSON, IP, rate limit, UI helpers. |
 | `logger` | Small structured logger. |
 | `mailer` | Blackhole, SMTP, AWS SES v2, Resend email. |

@@ -7,6 +7,7 @@ require (
 	github.com/aws/aws-sdk-go-v2 v1.41.6
 	github.com/aws/aws-sdk-go-v2/config v1.32.16
 	github.com/aws/aws-sdk-go-v2/service/sesv2 v1.60.3
+	github.com/getsentry/sentry-go v0.50.1
 	github.com/mattn/go-sqlite3 v1.14.42
 	golang.org/x/crypto v0.60.0
 	golang.org/x/net v0.64.0
