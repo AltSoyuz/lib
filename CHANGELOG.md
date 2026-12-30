@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.22.0]
+
+### Added
+
+- `errtrack`: with `-errors.dsn`, each error of the log is copied to an error tracker that speaks Sentry's protocol (Accroc,
+  Sentry), with the stack of the call that logged it. A request refused as it should be (4xx) is not sent. The text of an
+  error leaves the machine only when every package of the app it went through is in `Config.Shown`; people, email addresses
+  and the values of a query never do. Moved from homeapp, second use in maun. New dependency: `sentry-go`, the official
+  client, linked only in the apps that import `errtrack`.
+
 ## [0.21.2]
 
 ### Security
