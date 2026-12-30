@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.21.2]
+
+### Security
+
+- `auth/passwords`: `NormalizeEmail` refuses an address over 254 bytes before it converts the domain (GO-2026-7051).
+- `httpserver`: `IPRateLimiter` counts an IPv6 address as its /64, the least one customer gets. `ClientIP` still answers
+  the whole address.
+- `golang.org/x/net` v0.64.0, `x/text` v0.44.0 and `x/crypto` v0.60.0, for GO-2026-7051, GO-2026-5970 and GO-2026-5026.
+
 ## [0.21.1]
 
 ### Fixed
