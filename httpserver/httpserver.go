@@ -123,13 +123,22 @@ func WriteJSON(w http.ResponseWriter, r *http.Request, status int, v any) {
 	_, _ = w.Write(buf.Bytes())
 }
 
+// LogPath is the path of r for a log line, without the secret of its link, the {token} of the route: reading the log
+// must not open what the link opens. Known once the mux has matched r.
+func LogPath(r *http.Request) string {
+	if token := r.PathValue("token"); token != "" {
+		return strings.Replace(r.URL.Path, token, "{token}", 1)
+	}
+	return r.URL.Path
+}
+
 // WriteError writes an error response with the given status code and error message, and logs it as an error.
 // A request its client canceled gets no response and an info line instead: the client is gone, the server did nothing wrong.
 // A 500 always answers {"error":"internal"}: its cause (a query, a path) stays in the log.
 // A request canceled by the stop of the server (Serve) gets 503 server_stopping, whatever the status, and an error line.
 func WriteError(w http.ResponseWriter, r *http.Request, status int, err error) {
 	if errors.Is(r.Context().Err(), context.Canceled) {
-		args := []any{"status", status, "method", r.Method, "path", r.URL.Path}
+		args := []any{"status", status, "method", r.Method, "path", LogPath(r)}
 		if err != nil {
 			args = append(args, "err", err.Error())
 		}
@@ -148,7 +157,7 @@ func WriteError(w http.ResponseWriter, r *http.Request, status int, err error) {
 		args := []any{
 			"status", status,
 			"method", r.Method,
-			"path", r.URL.Path,
+			"path", LogPath(r),
 			"err", err.Error(), // Flatten error
 		}
 		if rid := r.Header.Get("X-Request-Id"); rid != "" {

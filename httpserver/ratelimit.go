@@ -90,7 +90,7 @@ func (l *IPRateLimiter) Check(w http.ResponseWriter, r *http.Request) bool {
 		return true
 	}
 	metrics.GetOrCreateCounter(
-		fmt.Sprintf(`app_rate_limited_total{endpoint=%q}`, r.URL.Path),
+		fmt.Sprintf(`app_rate_limited_total{endpoint=%q}`, routeLabel(r.Pattern)),
 	).Inc()
 	w.Header().Set("Retry-After", fmt.Sprintf("%.0f", l.window.Seconds()))
 	WriteError(w, r, http.StatusTooManyRequests, fmt.Errorf("rate_limit_exceeded"))

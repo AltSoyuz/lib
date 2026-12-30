@@ -493,3 +493,31 @@ func TestRequestMetricsOfInventedMethodsAndPanics(t *testing.T) {
 	f("/panics/7", "boom", []string{`app_http_requests_total{method="GET",path="/panics/{id}",status_code="500"} 1`})
 	f("/aborts/7", http.ErrAbortHandler, []string{`app_http_requests_total{method="GET",path="/aborts/{id}",status_code="200"} 1`})
 }
+
+// TestSecretLinkStaysOutOfTheLog: neither an error line nor a limiter's metric gives the {token} of a route.
+func TestSecretLinkStaysOutOfTheLog(t *testing.T) {
+	var logs bytes.Buffer
+	logger.SetOutput(&logs)
+	t.Cleanup(func() { logger.SetOutput(os.Stderr) })
+
+	limiter := NewIPRateLimiter(1, time.Minute)
+	mux := http.NewServeMux()
+	mux.HandleFunc("POST /api/orgs/{org}/join/{token}", func(w http.ResponseWriter, r *http.Request) {
+		if limiter.Check(w, r) {
+			WriteError(w, r, http.StatusConflict, errors.New("already_member"))
+		}
+	})
+	for range 2 {
+		mux.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodPost, "/api/orgs/o1/join/s3cret-link", nil))
+	}
+
+	got := logs.String()
+	if strings.Contains(got, "s3cret-link") || strings.Count(got, "/api/orgs/o1/join/{token}") != 2 {
+		t.Fatalf("want two lines on /api/orgs/o1/join/{token} and no token, got:\n%s", got)
+	}
+	var out bytes.Buffer
+	metrics.WritePrometheus(&out, false)
+	if want := `app_rate_limited_total{endpoint="/api/orgs/{org}/join/{token}"} 1`; !strings.Contains(out.String(), want) || strings.Contains(out.String(), "s3cret-link") {
+		t.Fatalf("want the metric %s and no token", want)
+	}
+}
