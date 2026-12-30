@@ -64,11 +64,15 @@ func VerifyFake(pw []byte) {
 	_ = bcrypt.CompareHashAndPassword([]byte(FakeHash), pw)
 }
 
+// maxEmailLen is the longest address a mail server takes (RFC 5321 4.5.3.1.3, without the angle brackets), in bytes.
+const maxEmailLen = 254
+
 // NormalizeEmail lowercases, trims, and IDN-canonicalizes the domain.
-// Returns the normalized form or an error if the address is malformed.
+// Returns the normalized form or an error if the address is malformed or over 254 bytes.
 func NormalizeEmail(e string) (string, error) {
 	e = strings.TrimSpace(strings.ToLower(e))
-	if e == "" {
+	// Checked before the domain is converted too: idna's work must not depend on what a stranger sends.
+	if e == "" || len(e) > maxEmailLen {
 		return "", errors.New("invalid email")
 	}
 	parts := strings.Split(e, "@")
@@ -80,7 +84,7 @@ func NormalizeEmail(e string) (string, error) {
 		return "", errors.New("invalid email")
 	}
 	e = parts[0] + "@" + asciiDomain
-	if len(e) > 254 || !emailRe.MatchString(e) {
+	if len(e) > maxEmailLen || !emailRe.MatchString(e) {
 		return "", errors.New("invalid email")
 	}
 	return e, nil

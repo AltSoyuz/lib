@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestHashVerifyRoundtrip(t *testing.T) {
@@ -58,6 +59,21 @@ func TestNormalizeEmail(t *testing.T) {
 		if got != c.want {
 			t.Errorf("NormalizeEmail(%q) = %q; want %q", c.in, got, c.want)
 		}
+	}
+}
+
+// GO-2026-7051: the conversion of a domain took a time that grew with the square of its length.
+func TestNormalizeEmailRefusesLongDomainFast(t *testing.T) {
+	var domain strings.Builder
+	for i := 0; domain.Len() < 1<<20; i++ {
+		domain.WriteRune(rune(0x4e00 + i%20000))
+	}
+	start := time.Now()
+	if _, err := NormalizeEmail("a@" + domain.String() + ".com"); err == nil {
+		t.Fatal("expected an error on a 1 MB domain")
+	}
+	if d := time.Since(start); d > time.Second {
+		t.Fatalf("a 1 MB domain took %s; want under a second", d)
 	}
 }
 
