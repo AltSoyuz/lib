@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.23.0]
+
+### Added
+
+- `backoffice`: `Purge` deletes, at the start then once a day, a session 30 days after its end, a code a day after it
+  expires and a `signed_in` line of the audit log after a year. The last session of an account stays without its IP
+  address nor its device, for "last seen". Nothing runs until the app calls it. Uses: maun, homeapp, Explore.
+- `httpserver`: `LogPath`, the path of a request for a log line, without the secret of its link (the `{token}` of the route).
+
+### Changed
+
+- `httpserver`: `WriteError` logs `LogPath`, and `app_rate_limited_total` is labelled by the pattern of the route, as the
+  request metrics are: the raw path put secret links in the log and made one series per link.
+
 ## [0.22.0]
 
 ### Added
