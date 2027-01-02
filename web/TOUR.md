@@ -8,7 +8,7 @@ Two references, one per way of remembering. Read the one closest to your app bef
 - **Compass**, used without an account, remembers on the phone: `~/Workspace/dev/compass/ui/web/src/lib/tour.ts`,
   `routes/(app)/tour/+page.svelte`, Home's `Continue the tour`.
 - **Explore**, everyone signed in, remembers "seen" on the server (`users.news_seen`, shared with What's new) and only
-  the page to resume on the phone: `~/Workspace/dev/exploreassistant/ui/src/lib/tour.ts`, `tour.test.ts`,
+  the page to resume on the phone: `~/Workspace/dev/explore/ui/src/lib/tour.ts`, `tour.test.ts`,
   `routes/tour/+page.svelte`, the opening effect in `routes/+layout.svelte`, `e2e/onboarding.test.ts`.
 
 ## 1. Read the kit, not your memory

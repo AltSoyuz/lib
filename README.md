@@ -1,6 +1,6 @@
 # lib
 
-The shared base of a few web apps with one owner (compass, exploreassistant): Go packages, a UI kit each app copies,
+The shared base of a few web apps with one owner (compass, Explore): Go packages, a UI kit each app copies,
 and a back office with its Go and UI sides.
 
 This repository is a single Go module (`github.com/AltSoyuz/lib`). Each top-level directory is an importable
